@@ -46,7 +46,18 @@ globalThis.location = { origin: 'https://example.test', search: '', href: 'https
 globalThis.fetch = async () => { throw new Error('the boot test must not hit the network'); };
 
 // linkedom elements have no layout; app.js already falls back on 0 widths.
-if (!('focus' in dom.document.body)) dom.Element.prototype.focus = function () {};
+//
+// focus() and scrollIntoView() are modelled rather than stubbed away, because
+// the interaction BETWEEN them is a real source of bugs: a browser scrolls a
+// focused element into view unless preventScroll is passed, so a focus() after
+// a scrollIntoView() silently wins. Stubbing focus as a no-op hides that
+// entirely. `lastScrolledTo` records whichever call scrolled last.
+let lastScrolledTo = null;
+const whatScrolled = () => lastScrolledTo;
+dom.Element.prototype.scrollIntoView = function () { lastScrolledTo = this; };
+dom.Element.prototype.focus = function (opts) {
+  if (!opts || !opts.preventScroll) lastScrolledTo = this;
+};
 dom.window.addEventListener = dom.window.addEventListener || (() => {});
 
 let failed = 0;
@@ -136,6 +147,15 @@ check('exactly one span highlighted on open', lit().length === 1);
 // The highlight must land where the flash reader had got to, not at the top.
 const firstLit = spans().indexOf(lit()[0]);
 check('highlight starts at the reader position, not the top', firstLit > 0, `span #${firstLit}`);
+
+// …and the view must actually be scrolled there. This regressed once: the
+// scroll ran, then focus() on the close button (which sits at the top of the
+// scroll container) pulled the view straight back up.
+check('opening scrolls to the highlighted words',
+  whatScrolled() === lit()[0],
+  whatScrolled() === $('textViewClose')
+    ? 'scrolled to the close button instead — focus() undid it'
+    : (whatScrolled() ? 'scrolled to ' + whatScrolled().tagName : 'nothing scrolled'));
 
 // Pressing play advances the highlight on the WPM clock.
 click('textPlayBtn');

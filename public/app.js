@@ -817,7 +817,10 @@ function openTextView() {
     scrollSpanIntoView(textSpans.get(start), 'auto');
   }
 
-  el.textViewClose.focus();
+  // preventScroll is load-bearing, not defensive: #textViewClose sits at the top
+  // of the scroll container, and a plain focus() scrolls its target into view —
+  // which silently undoes the scroll-to-highlight two lines above.
+  el.textViewClose.focus({ preventScroll: true });
 }
 
 function closeTextView() {
