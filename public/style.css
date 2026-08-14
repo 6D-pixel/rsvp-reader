@@ -146,8 +146,6 @@ body {
   margin: 0;
   min-height: 100dvh;
   background-color: var(--paper);
-  background-image: var(--paper-image);
-  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--face-flash);
   font-size: var(--t-md);
@@ -156,10 +154,28 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* The paper ground sits on its own fixed layer rather than using
+   background-attachment: fixed, which makes the browser repaint the whole
+   background on every scroll frame — plainly janky on mobile. A fixed
+   pseudo-element is composited instead, so scrolling costs nothing. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--paper);
+  background-image: var(--paper-image);
+  pointer-events: none;
+}
+
 /* reading dims one step further than idle */
 body[data-state="reading"],
 body[data-state="paused"],
-body[data-state="peek"] {
+body[data-state="peek"] { background-color: var(--paper-read); }
+
+body[data-state="reading"]::before,
+body[data-state="paused"]::before,
+body[data-state="peek"]::before {
   background-color: var(--paper-read);
   background-image: var(--paper-read-image);
 }
@@ -923,7 +939,6 @@ body.text-mode { overflow: hidden; }
   z-index: 30;
   background-color: var(--paper);
   background-image: var(--paper-image);
-  background-attachment: fixed;
   overflow-y: auto;
   padding: var(--s6) var(--s5) var(--s8);
 }
