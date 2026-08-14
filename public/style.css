@@ -14,18 +14,30 @@
 /* 1. TOKENS ============================================================== */
 
 :root {
-  /* colour — light */
-  --paper:       #EDEFF4;
-  --paper-read:  #E7EAF1;
-  --panel:       #F7F8FC;
-  --ink:         #161A26;
-  --ink-soft:    #545B70;
-  --rule:        #CFD5E2;
-  --gate:        #7C87A0;
+  /* colour — light. A warm paper ground rather than white: this is a surface
+     you stare at for twenty minutes, and paper is what that surface has always
+     been. The accent stays cool indigo — ink on paper, not a warm-on-warm wash.
+     Contrast verified: ink 14.3:1, ink-soft 6.4:1, accent 6.8:1, signal 6.0:1. */
+  --paper:       #F0EBE0;
+  --paper-read:  #EAE4D6;
+  --panel:       #F7F3EA;
+  --ink:         #1F1C17;
+  --ink-soft:    #5A5346;
+  --rule:        #D5CDBB;
+  --gate:        #8A8069;
   --accent:      #3B45A8;
   --accent-ink:  #FFFFFF;
-  --signal:      #9C5200;
-  --danger:      #B3261E;
+  --signal:      #8A4600;
+  --danger:      #A3241C;
+
+  /* Light only. The page is lit from above, the way a page on a desk is —
+     barely perceptible, and that is the point: a gradient you notice on a
+     reading surface is a gradient that is too strong. Dark sets these to none;
+     a lit ground there would read as a smudge, not as paper. */
+  --paper-image: radial-gradient(140% 95% at 50% -12%,
+                   #F8F4EC 0%, #F0EBE0 44%, #E6DDCC 100%);
+  --paper-read-image: radial-gradient(140% 95% at 50% -12%,
+                   #F2EDE3 0%, #EAE4D6 44%, #DFD5C1 100%);
 
   /* type */
   --face-flash: "SF Pro Display", -apple-system, BlinkMacSystemFont,
@@ -70,6 +82,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --paper-image: none;
+    --paper-read-image: none;
     --paper:      #0F1219;
     --paper-read: #0B0E14;
     --panel:      #171B25;
@@ -86,6 +100,8 @@
 
 /* the in-page toggle must win in BOTH directions */
 :root[data-theme="dark"] {
+  --paper-image: none;
+  --paper-read-image: none;
   --paper:      #0F1219;
   --paper-read: #0B0E14;
   --panel:      #171B25;
@@ -101,17 +117,21 @@
 }
 
 :root[data-theme="light"] {
-  --paper:      #EDEFF4;
-  --paper-read: #E7EAF1;
-  --panel:      #F7F8FC;
-  --ink:        #161A26;
-  --ink-soft:   #545B70;
-  --rule:       #CFD5E2;
-  --gate:       #7C87A0;
+  --paper-image: radial-gradient(140% 95% at 50% -12%,
+                   #F8F4EC 0%, #F0EBE0 44%, #E6DDCC 100%);
+  --paper-read-image: radial-gradient(140% 95% at 50% -12%,
+                   #F2EDE3 0%, #EAE4D6 44%, #DFD5C1 100%);
+  --paper:      #F0EBE0;
+  --paper-read: #EAE4D6;
+  --panel:      #F7F3EA;
+  --ink:        #1F1C17;
+  --ink-soft:   #5A5346;
+  --rule:       #D5CDBB;
+  --gate:       #8A8069;
   --accent:     #3B45A8;
   --accent-ink: #FFFFFF;
-  --signal:     #9C5200;
-  --danger:     #B3261E;
+  --signal:     #8A4600;
+  --danger:     #A3241C;
   color-scheme: light;
 }
 
@@ -125,7 +145,9 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: var(--paper-image);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--face-flash);
   font-size: var(--t-md);
@@ -137,7 +159,10 @@ body {
 /* reading dims one step further than idle */
 body[data-state="reading"],
 body[data-state="paused"],
-body[data-state="peek"] { background: var(--paper-read); }
+body[data-state="peek"] {
+  background-color: var(--paper-read);
+  background-image: var(--paper-read-image);
+}
 
 h1, h2, h3, p, ul, ol, figure, blockquote, pre { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
@@ -896,7 +921,9 @@ body.text-mode { overflow: hidden; }
   position: fixed;
   inset: 0;
   z-index: 30;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: var(--paper-image);
+  background-attachment: fixed;
   overflow-y: auto;
   padding: var(--s6) var(--s5) var(--s8);
 }
