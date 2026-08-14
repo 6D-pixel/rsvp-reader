@@ -2,21 +2,42 @@ import { Readability } from '@mozilla/readability';
 import { parseHTML } from 'linkedom';
 import { promises as dns } from 'node:dns';
 import net from 'node:net';
+import http from 'node:http';
+import https from 'node:https';
 
-const FETCH_TIMEOUT_MS = 12000;
+/* Total wall-clock budget for one request. Must stay comfortably under the
+   platform's function timeout (Vercel Hobby kills at 10s), or the function is
+   killed mid-flight and the caller gets a platform error page instead of our
+   own 502 with usable copy. */
+const TOTAL_BUDGET_MS = 8000;
+const DNS_TIMEOUT_MS = 2500;
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
 
+/* A 1.2MB body of 60k nested <div>s costs ~38s of CPU in the parser — well
+   inside MAX_BYTES, and enough to pin a single-concurrency deployment. Depth is
+   the cheap thing to bound, and no real article is nested this deep. */
+const MAX_DOM_DEPTH = 400;
+
 /* This endpoint fetches arbitrary URLs on request, so it is an SSRF surface.
-   Three things have to hold, and all three are checked below:
+   Four things have to hold, and all four are checked below:
 
      1. the *submitted* host must not name a private/loopback/link-local address
         — in ANY of the forms a resolver accepts, not just dotted quad;
      2. the *resolved* address must not be private either (DNS rebinding);
-     3. every *redirect hop* must satisfy 1 and 2 again — which is why redirects
-        are followed by hand instead of by `redirect: 'follow'`.
+     3. the address we validated must be the address we actually connect to.
+        Validating a hostname and then handing that hostname to a fetch API is
+        a time-of-check/time-of-use hole: the API resolves it a second time, and
+        a low-TTL attacker zone can answer differently on the second lookup.
+        So we resolve once, check the address, and dial that literal IP with the
+        original Host header (and SNI, so TLS still validates the hostname).
+        This also removes any dependence on our IPv4 parser agreeing with the
+        platform resolver about odd forms like `010.0.0.1` — we no longer ask
+        the resolver to interpret the submitted string at all;
+     4. every *redirect hop* must satisfy 1-3 again — which is why redirects are
+        followed by hand rather than by the HTTP client.
 
-   test/smoke.mjs asserts all three. */
+   test/smoke.mjs asserts all four. */
 
 const ERR_UNREACHABLE = 'That address is not reachable from here.';
 const ERR_INVALID = "That doesn't look like a valid URL.";
@@ -129,6 +150,16 @@ function isPrivateV6(g) {
   if ((g[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
   if ((g[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
   if ((g[0] & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+
+  // NAT64 64:ff9b::/96 and 64:ff9b:1::/48 — the low 32 bits are an IPv4 address
+  // that a translator would forward to. 64:ff9b::7f00:1 is 127.0.0.1.
+  if (g[0] === 0x0064 && g[1] === 0xff9b) {
+    return isPrivateV4((((g[6] << 16) >>> 0) + g[7]) >>> 0);
+  }
+  // 6to4 2002::/16 — bits 16..47 are the embedded IPv4. 2002:7f00:1:: is 127.0.0.1.
+  if (g[0] === 0x2002) {
+    return isPrivateV4((((g[1] << 16) >>> 0) + g[2]) >>> 0);
+  }
   return false;
 }
 
@@ -175,25 +206,72 @@ function validate(raw) {
   return { url, literal: host.literal };
 }
 
-/** DNS rebinding: the name passed, but what does it actually resolve to? */
-async function guardResolvedAddress(hostname) {
+/** True if a resolver-returned address literal is one we refuse to dial. */
+function addressIsPrivate(address, family) {
+  if (family === 6) {
+    const g = expandIPv6(String(address).toLowerCase());
+    return !g || isPrivateV6(g);
+  }
+  const v = parseIPv4(String(address));
+  return v === null || isPrivateV4(v);
+}
+
+/**
+ * Resolve a hostname and return ONE address that is safe to dial.
+ *
+ * Every address the name resolves to must pass, not just the one we pick: a
+ * name answering with both a public and a private address is an attack, not a
+ * multi-homed host. The returned address is then the literal we connect to, so
+ * there is no second resolution for an attacker to race.
+ */
+async function resolveToPinnedAddress(hostname, budget) {
   let addresses;
   try {
-    addresses = await dns.lookup(hostname, { all: true, verbatim: true });
-  } catch {
+    addresses = await withDeadline(
+      dns.lookup(hostname, { all: true, verbatim: true }),
+      Math.min(DNS_TIMEOUT_MS, budget.remaining()),
+    );
+  } catch (err) {
+    if (err && err.name === 'DeadlineError') {
+      return { error: 'The site took too long to respond.', status: 502 };
+    }
     return { error: ERR_NO_REACH, status: 502 };
   }
   if (!addresses.length) return { error: ERR_NO_REACH, status: 502 };
   for (const a of addresses) {
-    if (a.family === 6) {
-      const g = expandIPv6(String(a.address).toLowerCase());
-      if (!g || isPrivateV6(g)) return { error: ERR_UNREACHABLE, status: 400 };
-    } else {
-      const v = parseIPv4(String(a.address));
-      if (v === null || isPrivateV4(v)) return { error: ERR_UNREACHABLE, status: 400 };
+    if (addressIsPrivate(a.address, a.family)) {
+      return { error: ERR_UNREACHABLE, status: 400 };
     }
   }
-  return {};
+  return { address: addresses[0].address, family: addresses[0].family };
+}
+
+/* ── deadlines ─────────────────────────────────────────────────────────── */
+
+/* dns.lookup is a libuv threadpool call and ignores AbortSignal, so a slow
+   resolver used to run past the request timeout unchecked. Race it explicitly. */
+function withDeadline(promise, ms) {
+  if (ms <= 0) {
+    const e = new Error('deadline exceeded');
+    e.name = 'DeadlineError';
+    return Promise.reject(e);
+  }
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      const e = new Error('deadline exceeded');
+      e.name = 'DeadlineError';
+      reject(e);
+    }, ms);
+    promise.then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); },
+    );
+  });
+}
+
+function makeBudget(totalMs) {
+  const start = Date.now();
+  return { remaining: () => Math.max(0, totalMs - (Date.now() - start)) };
 }
 
 /* ── fetching ──────────────────────────────────────────────────────────── */
@@ -205,78 +283,153 @@ const REQUEST_HEADERS = {
   'accept-language': 'en',
 };
 
-async function fetchHtml(startUrl) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    let current = startUrl;
+/**
+ * One HTTP request to an explicit, already-validated IP.
+ *
+ * `host` is the literal address so there is no second resolution. `servername`
+ * carries the real hostname, so SNI and certificate identity are still checked
+ * against the name the user asked for — dialling by IP does not weaken TLS.
+ */
+function requestPinned(url, address, family, budget) {
+  return new Promise((resolve, reject) => {
+    const secure = url.protocol === 'https:';
+    const lib = secure ? https : http;
+    const port = url.port || (secure ? 443 : 80);
+    const timeout = budget.remaining();
+    if (timeout <= 0) {
+      const e = new Error('deadline exceeded');
+      e.name = 'DeadlineError';
+      reject(e);
+      return;
+    }
 
+    const req = lib.request({
+      host: address,
+      family,
+      port,
+      path: (url.pathname || '/') + (url.search || ''),
+      method: 'GET',
+      headers: {
+        ...REQUEST_HEADERS,
+        // Virtual hosts still need the name; the port only appears if non-default.
+        host: url.port ? `${url.hostname}:${url.port}` : url.hostname,
+      },
+      ...(secure ? { servername: url.hostname } : {}),
+      timeout,
+    });
+
+    req.on('response', (res) => resolve(res));
+    req.on('timeout', () => {
+      req.destroy();
+      const e = new Error('deadline exceeded');
+      e.name = 'DeadlineError';
+      reject(e);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+function readCapped(res, budget) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    const timer = setTimeout(() => {
+      res.destroy();
+      const e = new Error('deadline exceeded');
+      e.name = 'DeadlineError';
+      reject(e);
+    }, Math.max(1, budget.remaining()));
+
+    res.on('data', (c) => {
+      total += c.length;
+      if (total > MAX_BYTES) {
+        clearTimeout(timer);
+        res.destroy();
+        const e = new Error('too large');
+        e.name = 'TooLargeError';
+        reject(e);
+        return;
+      }
+      chunks.push(c);
+    });
+    res.on('end', () => { clearTimeout(timer); resolve(Buffer.concat(chunks)); });
+    res.on('error', (e) => { clearTimeout(timer); reject(e); });
+  });
+}
+
+async function fetchHtml(startUrl) {
+  const budget = makeBudget(TOTAL_BUDGET_MS);
+  let current = startUrl;
+
+  try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       // Re-run the full guard on every hop, not just the one the user typed.
       const checked = validate(current);
       if (checked.error) return checked;
-      if (!checked.literal) {
-        const resolved = await guardResolvedAddress(checked.url.hostname);
-        if (resolved.error) return resolved;
+
+      // For a literal we dial the address WE parsed, never the submitted string,
+      // so the platform resolver never gets to reinterpret it.
+      let address, family;
+      if (checked.literal) {
+        const bare = checked.url.hostname.replace(/^\[|\]$/g, '');
+        if (net.isIPv6(bare)) {
+          address = bare;
+          family = 6;
+        } else {
+          const v = parseIPv4(bare);
+          if (v === null) return { error: ERR_INVALID, status: 400 };
+          address = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255].join('.');
+          family = 4;
+        }
+      } else {
+        const pinned = await resolveToPinnedAddress(checked.url.hostname, budget);
+        if (pinned.error) return pinned;
+        address = pinned.address;
+        family = pinned.family;
       }
 
-      const res = await fetch(checked.url.href, {
-        signal: controller.signal,
-        redirect: 'manual',
-        headers: REQUEST_HEADERS,
-      });
+      const res = await requestPinned(checked.url, address, family, budget);
 
-      if (REDIRECT_STATUS.has(res.status)) {
-        const location = res.headers.get('location');
-        try { await res.body?.cancel(); } catch { /* already drained */ }
+      if (REDIRECT_STATUS.has(res.statusCode)) {
+        const location = res.headers.location;
+        res.resume();
         if (!location) return { error: ERR_NO_REACH, status: 502 };
-        let next;
         try {
-          next = new URL(location, checked.url).href;
+          current = new URL(location, checked.url).href;
         } catch {
           return { error: ERR_INVALID, status: 400 };
         }
-        current = next;
         continue;
       }
 
-      if (!res.ok) {
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        res.resume();
         return {
-          error: `The site returned ${res.status}. It may block automated requests — paste the text instead.`,
+          error: `The site returned ${res.statusCode}. It may block automated requests — paste the text instead.`,
           status: 502,
         };
       }
 
-      const type = res.headers.get('content-type') || '';
+      const type = res.headers['content-type'] || '';
       if (type && !type.includes('html') && !type.includes('xml') && !type.includes('text/plain')) {
+        res.resume();
         return { error: `That URL is ${type.split(';')[0]}, not an article page.`, status: 502 };
       }
 
-      // Guard against huge responses even when content-length is absent.
-      const reader = res.body?.getReader();
-      if (!reader) return { error: 'Could not read the page.', status: 502 };
-      const chunks = [];
-      let total = 0;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.length;
-        if (total > MAX_BYTES) {
-          await reader.cancel();
-          return { error: 'That page is too large to process.', status: 502 };
-        }
-        chunks.push(value);
-      }
-      const buf = Buffer.concat(chunks);
+      const buf = await readCapped(res, budget);
       return { html: buf.toString(charsetOf(type, buf)), finalUrl: checked.url.href };
     }
 
     return { error: 'That page redirected too many times.', status: 502 };
   } catch (err) {
-    if (err.name === 'AbortError') return { error: 'The site took too long to respond.', status: 502 };
+    if (err && err.name === 'DeadlineError') {
+      return { error: 'The site took too long to respond.', status: 502 };
+    }
+    if (err && err.name === 'TooLargeError') {
+      return { error: 'That page is too large to process.', status: 502 };
+    }
     return { error: ERR_NO_REACH, status: 502 };
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -350,7 +503,74 @@ function blocksFrom(root) {
 
 /* ── handler ───────────────────────────────────────────────────────────── */
 
+/* ── abuse limits ──────────────────────────────────────────────────────── */
+
+/* This endpoint drives outbound fetches for anonymous callers, which makes it
+   both a cost centre and a relay. A per-instance sliding window is the honest
+   mitigation available without extra infrastructure: serverless instances are
+   ephemeral and may scale out, so a determined attacker gets one window per
+   live instance. It stops casual abuse and scripted hammering, not a botnet.
+   README documents that limitation rather than implying more than this does. */
+const RATE_WINDOW_MS = 60000;
+const RATE_MAX_REQUESTS = 20;
+const rateHits = new Map();
+
+function clientKey(req) {
+  const fwd = req.headers?.['x-forwarded-for'];
+  const first = Array.isArray(fwd) ? fwd[0] : String(fwd || '').split(',')[0];
+  return first.trim() || req.socket?.remoteAddress || 'unknown';
+}
+
+function overRateLimit(req) {
+  const now = Date.now();
+  const key = clientKey(req);
+  const hits = (rateHits.get(key) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  hits.push(now);
+  rateHits.set(key, hits);
+
+  // Opportunistic sweep so the map cannot grow without bound.
+  if (rateHits.size > 5000) {
+    for (const [k, v] of rateHits) {
+      if (!v.length || now - v[v.length - 1] > RATE_WINDOW_MS) rateHits.delete(k);
+    }
+  }
+  return hits.length > RATE_MAX_REQUESTS;
+}
+
+/**
+ * Reject absurdly nested markup before it reaches the parser. Counting tags in
+ * the raw string is O(n) and costs milliseconds; parsing it first is what costs
+ * 38 seconds. Void and self-closing elements never open a level.
+ */
+const VOID_TAGS = new Set([
+  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+  'link', 'meta', 'param', 'source', 'track', 'wbr',
+]);
+
+function exceedsDepth(html, limit) {
+  const tag = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^>]*?)(\/?)>/g;
+  let depth = 0;
+  let m;
+  while ((m = tag.exec(html)) !== null) {
+    const [, closing, name, , selfClosing] = m;
+    const lower = name.toLowerCase();
+    if (VOID_TAGS.has(lower) || selfClosing === '/') continue;
+    if (closing === '/') {
+      if (depth > 0) depth--;
+    } else if (++depth > limit) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export default async function handler(req, res) {
+  if (overRateLimit(req)) {
+    res.setHeader('retry-after', String(Math.ceil(RATE_WINDOW_MS / 1000)));
+    res.status(429).json({ error: 'Too many requests. Wait a minute and try again.' });
+    return;
+  }
+
   const raw = req.query?.url;
   if (!raw || typeof raw !== 'string') {
     res.status(400).json({ error: 'Pass a ?url= parameter.' });
@@ -366,6 +586,11 @@ export default async function handler(req, res) {
   const fetched = await fetchHtml(checked.url.href);
   if (fetched.error) {
     res.status(fetched.status || 502).json({ error: fetched.error });
+    return;
+  }
+
+  if (exceedsDepth(fetched.html, MAX_DOM_DEPTH)) {
+    res.status(422).json({ error: 'Could not parse that page. Paste the text instead.' });
     return;
   }
 

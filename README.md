@@ -95,24 +95,54 @@ own `/api/extract`.
 
 ## Security
 
-`api/extract.js` fetches arbitrary user-supplied URLs, so it is an SSRF surface. Three things have
-to hold, and `test/smoke.mjs` asserts all three:
+`api/extract.js` fetches arbitrary user-supplied URLs, so it is an SSRF surface. Four things have
+to hold. `test/smoke.mjs` and `test/pinning.mjs` assert all four.
 
 1. **The submitted host** must not name a loopback, link-local, private or reserved address — *in
    any form a resolver accepts*. Dotted quad, but also decimal (`2130706433`), octal
    (`0177.0.0.1`), hex (`0x7f000001`), the 1/2/3-part shorthands, and IPv6 including `::1`,
-   `fe80::/10`, `fc00::/7` and IPv4-mapped `::ffff:169.254.169.254`. A host that is numeric but not
-   a valid address is rejected as invalid rather than waved through.
+   `fe80::/10`, `fc00::/7`, IPv4-mapped `::ffff:169.254.169.254`, NAT64 `64:ff9b::/96` and 6to4
+   `2002::/16` — the last two embed an IPv4 address in their low bits. A host that is numeric but
+   not a valid address is rejected as invalid rather than waved through.
 2. **The resolved address** must not be private either. Every address `dns.lookup` returns is
-   checked, which closes the trivially-exploitable DNS-rebinding case.
-3. **Every redirect hop** must satisfy 1 and 2 again. Redirects are followed by hand, max 5 —
-   `redirect: 'follow'` would let a single `302 → 169.254.169.254` walk straight through a guard
-   that only ever looked at the URL you typed.
+   checked — a name answering with both a public and a private address is an attack, not a
+   multi-homed host.
+3. **The address we validated is the address we dial.** This is the load-bearing one. Validating a
+   hostname and then handing that *hostname* to an HTTP client is a time-of-check/time-of-use hole:
+   the client resolves it a second time, and an attacker-controlled zone with a low TTL can answer
+   differently on the second lookup. So we resolve once, check what came back, and connect to that
+   IP literal — carrying the original `Host` header and TLS SNI, so certificate validation is
+   unaffected. There is no second resolution to race.
 
-Non-http(s) schemes are rejected. Responses are capped at 5 MB and time out after 12s. Declared
-charsets are honoured when Node can decode them.
+   This also removes any dependence on our IPv4 parser agreeing with the platform resolver, and it
+   did not always agree: glibc reads `010.0.0.1` as octal `8.0.0.1`, macOS reads it as decimal
+   `10.0.0.1` — an RFC1918 address. Now that we dial what we parsed, a disagreement can only ever
+   be more conservative, never a bypass.
+4. **Every redirect hop** must satisfy 1–3 again. Redirects are followed by hand, max 5 — letting
+   the client follow them would put a single `302 → 169.254.169.254` straight through a guard that
+   only ever looked at the URL you typed.
 
-**Known, unfixed:** the endpoint is an unauthenticated proxy — anyone can drive outbound fetches
-from the deployment's IP. `s-maxage=3600` limits repeat cost but not first-hit abuse. The intended
-fix is a per-IP rate limit as a Vercel WAF rule (no code, no dependency, no state store), not
-application logic.
+Non-http(s) schemes are rejected. Responses are capped at 5 MB, DOM depth at 400, and the whole
+request at 8s — under the platform's 10s function ceiling, so a timeout produces our own 502 rather
+than a platform kill. DNS sits inside that budget (`dns.lookup` is a threadpool call and ignores
+`AbortSignal`, so it is raced explicitly). Declared charsets are honoured when Node can decode them.
+
+The depth cap is what stops a CPU-exhaustion DoS: a 0.6 MB body of 60k nested `<div>`s — a ninth of
+the size cap — costs roughly 38 seconds in the parser, enough to pin a single-concurrency
+deployment. Depth is checked against the raw string first, which costs milliseconds.
+
+Rate limiting is a per-IP sliding window, 20 requests per minute, in the function itself.
+
+**Known limitations:**
+
+- **The rate limit is per instance.** Serverless instances are ephemeral and scale out, so a
+  distributed attacker gets one window per live instance. It stops casual abuse and scripted
+  hammering, not a botnet. A WAF rule or an external counter is the real fix.
+- **The endpoint is still an unauthenticated proxy.** Anyone can drive outbound fetches from the
+  deployment's IP, within the rate limit. `s-maxage` does *not* help: Vercel overrides it with
+  `public, max-age=0, must-revalidate`, so these responses are never CDN-cached.
+- **The User-Agent identifies this tool and its repository**, so targets can recognise and block it.
+  No credentials or cookies are ever sent.
+- **Security headers cover the static app** via `vercel.json`, not the API response. Article text
+  reaches the DOM only through `textContent`/`createTextNode`; the headers are defence-in-depth
+  against a future regression, not the primary control.
