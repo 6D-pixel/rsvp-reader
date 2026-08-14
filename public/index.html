@@ -1,89 +1,245 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>RSVP Reader — speed-read from a URL</title>
-<meta name="description" content="Paste a URL, read it one flash at a time — several words per flash, not one." />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>RSVP Reader — read a link one flash at a time</title>
+<meta name="description" content="Paste a link or the text itself. Read it at the pace you choose, with the focus letter held at one column that never moves." />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='none'/%3E%3Crect x='11.5' y='4' width='1' height='7' fill='%237C87A0'/%3E%3Crect x='11.5' y='21' width='1' height='7' fill='%237C87A0'/%3E%3Ctext x='12' y='21' font-family='Helvetica,Arial,sans-serif' font-size='16' font-weight='600' fill='%239C5200'%3Ea%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
 
-<header class="topbar">
-  <h1 class="wordmark">RSVP<span>Reader</span></h1>
-  <button id="themeToggle" class="ghost" type="button" aria-label="Switch theme">Theme</button>
+<!-- data-state: idle | loading | reading | paused | peek | finished
+     body classes set by JS: .chrome-on  .first-run  .text-mode -->
+<body data-state="idle" class="first-run">
+
+<a class="u-skip" href="#main">Skip to the reader</a>
+
+<header class="topbar" id="topbar">
+  <h1 class="wordmark">RSVP<span>·Reader</span></h1>
+  <button type="button" id="themeToggle" class="btn btn--quiet" aria-label="Switch to dark theme">Theme</button>
 </header>
 
-<main>
-  <section class="source" id="sourcePanel">
-    <form id="urlForm" class="urlrow" autocomplete="off">
-      <input
-        id="urlInput"
-        type="url"
-        placeholder="https://example.com/an-article"
-        aria-label="Article URL"
-        spellcheck="false"
-        required />
-      <button type="submit" id="loadBtn">Load</button>
+<main id="main">
+
+  <!-- ══ IDLE ══════════════════════════════════════════════════════════ -->
+  <section class="view-idle" id="idleView" aria-labelledby="idleHeading">
+    <h2 class="u-sr-only" id="idleHeading">Start reading</h2>
+
+    <!-- Hero: the product demonstrating itself at the real anchor.
+         Same stage/gate/flash machinery as the reader — if the anchor is
+         wrong you can see it here before typing anything. -->
+    <div class="hero">
+      <div class="hero__stage stage" id="demoStage" aria-hidden="true">
+        <div class="gate" id="demoGate">
+          <span class="rail rail--top"></span>
+          <div class="flash" id="demoFlash">
+            <span class="pivot">o<span class="pre">The wh</span><span class="post">le article</span></span>
+          </div>
+          <span class="rail rail--bottom"></span>
+        </div>
+      </div>
+      <p class="hero__line">One column, held still, while the words move past it. Give it a link
+        and it fetches the article; give it text and it reads that instead.</p>
+    </div>
+
+    <form class="source" id="sourceForm" autocomplete="off">
+      <div class="source__row">
+        <label class="u-sr-only" for="sourceInput">Link or text to read</label>
+        <textarea
+          class="source__input"
+          id="sourceInput"
+          rows="1"
+          spellcheck="false"
+          enterkeyhint="go"
+          placeholder="Paste a link, or the text itself"></textarea>
+        <button type="submit" class="btn btn--primary source__submit" id="loadBtn">
+          <span id="loadBtnLabel">Read</span>
+        </button>
+        <button type="button" class="btn source__cancel" id="cancelBtn" hidden>Cancel</button>
+      </div>
+      <p class="error" id="errorMsg" role="alert"></p>
     </form>
 
-    <details id="pasteWrap">
-      <summary>or paste text</summary>
-      <textarea id="pasteInput" rows="7" placeholder="Paste an article here…" spellcheck="false"></textarea>
-      <button type="button" id="pasteBtn">Use this text</button>
-    </details>
+    <section class="library" id="libraryPanel" aria-labelledby="libraryHeading">
+      <h2 class="eyebrow" id="libraryHeading">Continue reading</h2>
+      <ul class="library__list" id="libraryList"></ul>
+      <p class="library__empty" id="libraryEmpty">Nothing in progress yet. Anything you start
+        shows up here with the section you reached.</p>
+    </section>
 
-    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <footer class="idle-footer">
+      <span>Read the page you are on:</span>
+      <a class="bookmarklet" id="bookmarklet" href="#" draggable="true">Read this page</a>
+      <span>— drag it to your bookmarks bar.</span>
+    </footer>
   </section>
 
-  <section class="reader" id="reader" hidden>
-    <p class="meta" id="meta"></p>
+  <!-- ══ READER (reading / paused / peek) ══════════════════════════════ -->
+  <section class="view-reader" id="readerView" hidden>
 
-    <div class="stage" id="stage" tabindex="0" aria-label="Reading display. Space to play or pause.">
-      <div class="rail" aria-hidden="true"></div>
-      <div class="flash" id="flash"></div>
-      <div class="rail" aria-hidden="true"></div>
+    <!-- The whole stage is the play/pause button. -->
+    <button type="button" class="stage" id="stage" aria-label="Play or pause. Press space to toggle, down arrow to see the paragraph.">
+      <div class="gate" id="gate" aria-hidden="true">
+        <span class="rail rail--top" id="railTop"></span>
+
+        <div class="flash" id="flash">
+          <span class="pivot"><span class="pre"></span><span class="post"></span></span>
+        </div>
+
+        <span class="rail rail--bottom" id="railBottom"></span>
+
+        <span class="para-dot" id="paraDot" hidden>·</span>
+
+        <p class="static-heading" id="staticHeading" hidden></p>
+
+        <div class="card" id="card" hidden>
+          <span class="card__label" id="cardLabel">Code block · 14 lines</span>
+          <span class="card__note" id="cardNote">Press ↓ to read it</span>
+        </div>
+      </div>
+    </button>
+
+    <!-- Everything below fades out 1.5s into playback and returns instantly. -->
+    <div class="chrome" id="chrome">
+
+      <div class="chrome__top">
+        <div class="doc">
+          <p class="doc__title" id="docTitle"></p>
+          <p class="doc__meta" id="docMeta"></p>
+        </div>
+        <div class="chrome__exits">
+          <button type="button" class="btn btn--quiet" id="readAsTextBtn">Read as text</button>
+          <button type="button" class="btn btn--quiet" id="libraryBtn">Library</button>
+        </div>
+      </div>
+
+      <p class="chrome__mid" id="sentenceLine"></p>
+
+      <div class="chrome__bottom">
+        <div class="chrome__minor">
+          <button type="button" class="btn btn--quiet" id="restartBtn">Restart</button>
+          <button type="button" class="btn btn--quiet" id="newBtn">New</button>
+        </div>
+
+        <div class="controls">
+          <div class="transport">
+            <button type="button" class="btn btn--round" id="backBtn" aria-label="Back one sentence">
+              <span aria-hidden="true">◀</span>
+            </button>
+            <button type="button" class="btn btn--primary btn--round transport__play" id="playBtn" aria-label="Play">
+              <span aria-hidden="true" id="playGlyph">▶</span>
+            </button>
+            <button type="button" class="btn btn--round" id="fwdBtn" aria-label="Forward one sentence">
+              <span aria-hidden="true">▶</span>
+            </button>
+          </div>
+
+          <div class="steppers">
+            <div class="stepper" role="group" aria-label="Speed">
+              <button type="button" class="stepper__btn" id="wpmDown" aria-label="Slower">−</button>
+              <span class="stepper__value" id="wpmValue" aria-live="off">350 <span class="stepper__unit">wpm</span></span>
+              <button type="button" class="stepper__btn" id="wpmUp" aria-label="Faster">+</button>
+            </div>
+            <div class="stepper" role="group" aria-label="Words per flash">
+              <button type="button" class="stepper__btn" id="chunkDown" aria-label="Fewer words per flash">−</button>
+              <span class="stepper__value" id="chunkValue" aria-live="off">2 <span class="stepper__unit">words</span></span>
+              <button type="button" class="stepper__btn" id="chunkUp" aria-label="More words per flash">+</button>
+            </div>
+          </div>
+
+          <p class="keyhint" id="keyHint" hidden>space play · ↓ peek · ← → sentence · ↑ faster</p>
+        </div>
+
+        <p class="position">
+          <span id="sectionLabel"></span>
+          <span id="timeLeft"></span>
+        </p>
+      </div>
     </div>
 
-    <div class="progress" id="progress" role="slider" tabindex="0"
-         aria-label="Position in article" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div class="progress-fill" id="progressFill"></div>
+    <!-- Progress rail: 3px visually, 44px hit area. Segmented by section. -->
+    <button type="button" class="progress" id="progress"
+            role="slider" aria-label="Position in the article"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 percent">
+      <span class="progress__track" id="progressTrack" aria-hidden="true"></span>
+    </button>
+
+    <!-- Peek: the current paragraph as ordinary prose, at the same word. -->
+    <div class="peek" id="peek" role="region" aria-label="Current paragraph" tabindex="-1" hidden>
+      <div class="peek__prose" id="peekProse"></div>
+      <p class="peek__hint">↓ or space to carry on reading</p>
     </div>
-
-    <p class="counter"><span id="counter">0 / 0</span><span id="remaining"></span></p>
-
-    <div class="transport">
-      <button type="button" id="restartBtn" class="ghost" aria-label="Restart">⏮</button>
-      <button type="button" id="backBtn" class="ghost" aria-label="Back">◀</button>
-      <button type="button" id="playBtn" class="primary" aria-label="Play">Play</button>
-      <button type="button" id="fwdBtn" class="ghost" aria-label="Forward">▶</button>
-      <button type="button" id="newBtn" class="ghost" aria-label="Load something else">New</button>
-    </div>
-
-    <div class="settings">
-      <label class="setting">
-        <span class="label">Speed <b id="wpmVal">400</b> wpm</span>
-        <input id="wpm" type="range" min="100" max="1000" step="25" value="400" />
-      </label>
-      <label class="setting">
-        <span class="label">Words per flash <b id="chunkVal">3</b></span>
-        <input id="chunk" type="range" min="1" max="6" step="1" value="3" />
-      </label>
-      <label class="setting toggle">
-        <input id="orp" type="checkbox" checked />
-        <span class="label">Focus letter</span>
-      </label>
-      <label class="setting toggle">
-        <input id="pausePunct" type="checkbox" checked />
-        <span class="label">Pause at punctuation</span>
-      </label>
-    </div>
-
-    <p class="hint">Space play/pause · ← → step · ↑ ↓ speed · R restart</p>
   </section>
+
+  <!-- ══ READ AS TEXT — the accessible rendering of the document ═══════ -->
+  <section class="textview" id="textView" aria-labelledby="textViewTitle" hidden>
+    <div class="textview__inner">
+      <button type="button" class="btn" id="textViewClose">Back to the reader</button>
+      <h2 id="textViewTitle" class="finished__title"></h2>
+      <div class="textview__body" id="textViewBody"></div>
+    </div>
+  </section>
+
+  <!-- ══ FINISHED ═════════════════════════════════════════════════════ -->
+  <section class="view-finished" id="finishedView" aria-labelledby="finTitle" hidden>
+    <h2 class="finished__title" id="finTitle"></h2>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat__value" id="finElapsed">0:00</span>
+        <span class="eyebrow">Elapsed</span>
+      </div>
+      <div class="stat">
+        <span class="stat__value" id="finWpm">0</span>
+        <span class="eyebrow">Effective wpm</span>
+      </div>
+      <div class="stat">
+        <span class="stat__value" id="finWords">0</span>
+        <span class="eyebrow">Words</span>
+      </div>
+    </div>
+
+    <section class="recap" aria-labelledby="recapHeading">
+      <h3 class="eyebrow" id="recapHeading">The spine — first sentence of each section</h3>
+      <div class="recap__list" id="finRecap"></div>
+    </section>
+
+    <section class="skipped" id="finSkippedPanel" aria-labelledby="skippedHeading" hidden>
+      <h3 class="eyebrow" id="skippedHeading">Skipped</h3>
+      <p class="skipped__list" id="finSkipped"></p>
+    </section>
+
+    <div class="finished__actions">
+      <button type="button" class="btn btn--primary" id="readAgainBtn">Read again at 400 wpm</button>
+      <button type="button" class="btn" id="finLibraryBtn">Library</button>
+    </div>
+  </section>
+
 </main>
 
-<script src="/app.js"></script>
+<!-- The only live region. Updated at state boundaries, never per flash. -->
+<p class="u-sr-only" id="srStatus" role="status" aria-live="polite" aria-atomic="true"></p>
+
+<!-- Library row shape, cloned by store/render. -->
+<template id="libraryRowTpl">
+  <li class="lib-row">
+    <button type="button" class="lib-open">
+      <span class="lib-title"></span>
+      <span class="lib-meta"></span>
+    </button>
+    <button type="button" class="lib-forget" aria-label="Forget this article">
+      <span aria-hidden="true">×</span>
+    </button>
+  </li>
+</template>
+
+<!-- Progress segment shape, one per section. -->
+<template id="segmentTpl">
+  <span class="seg"><span class="seg__fill"></span></span>
+</template>
+
+<script type="module" src="/js/main.js"></script>
 </body>
 </html>

@@ -1,9 +1,14 @@
 {
   "name": "rsvp-reader",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Speed reader that takes a URL and shows multiple words per flash.",
+  "description": "Speed reader that takes a URL or pasted text and flashes it at a fixed anchor, several words at a time.",
+  "scripts": {
+    "test": "node test/tokenize.mjs && node test/boot.mjs && node test/smoke.mjs",
+    "test:offline": "node test/tokenize.mjs && node test/boot.mjs",
+    "dev": "vercel dev"
+  },
   "dependencies": {
     "@mozilla/readability": "^0.5.0",
     "linkedom": "^0.18.5"

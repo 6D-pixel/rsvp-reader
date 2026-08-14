@@ -1,0 +1,152 @@
+// Boot + state-machine test. Loads the real index.html into a linkedom DOM,
+// shims the handful of browser APIs app.js needs, imports app.js unchanged and
+// drives it through every state. No network, no browser.
+//
+// This exists because a typo in a handler is invisible to `node --check` and
+// only shows up as a dead button in production.
+import { parseHTML } from 'linkedom';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+const dom = parseHTML(html);
+
+const store = new Map();
+const localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+};
+
+const timers = new Set();
+Object.assign(dom.window, {
+  innerWidth: 390,
+  innerHeight: 844,
+  localStorage,
+  matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  getComputedStyle: () => ({ fontSize: '32px', getPropertyValue: () => '' }),
+  requestAnimationFrame: (fn) => { const t = setTimeout(() => fn(performance.now()), 16); timers.add(t); return t; },
+  cancelAnimationFrame: (t) => { clearTimeout(t); timers.delete(t); },
+  history: { replaceState() {} },
+  performance,
+});
+
+for (const key of [
+  'window', 'document', 'Node', 'Event', 'CustomEvent', 'HTMLElement', 'DocumentFragment',
+]) if (dom[key]) globalThis[key] = dom[key];
+globalThis.localStorage = localStorage;
+globalThis.matchMedia = dom.window.matchMedia;
+globalThis.getComputedStyle = dom.window.getComputedStyle;
+globalThis.requestAnimationFrame = dom.window.requestAnimationFrame;
+globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame;
+globalThis.history = dom.window.history;
+globalThis.location = { origin: 'https://example.test', search: '', href: 'https://example.test/' };
+globalThis.fetch = async () => { throw new Error('the boot test must not hit the network'); };
+
+// linkedom elements have no layout; app.js already falls back on 0 widths.
+if (!('focus' in dom.document.body)) dom.Element.prototype.focus = function () {};
+dom.window.addEventListener = dom.window.addEventListener || (() => {});
+
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
+};
+
+const $ = (id) => dom.document.getElementById(id);
+const state = () => dom.document.body.dataset.state;
+const click = (id) => $(id).dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+
+function key(k, target) {
+  const ev = new dom.window.Event('keydown', { bubbles: true, cancelable: true });
+  ev.key = k;
+  ev.preventDefault = () => {};
+  ev.stopPropagation = () => {};
+  (target || dom.document.body).dispatchEvent(ev);
+}
+
+// ── boot ────────────────────────────────────────────────────────────────
+await import(pathToFileURL(path.join(root, 'public/app.js')).href);
+check('boots without throwing', true);
+check('starts idle', state() === 'idle', state());
+check('bookmarklet href built', /encodeURIComponent/.test($('bookmarklet').getAttribute('href') || ''));
+
+// ── load pasted prose ───────────────────────────────────────────────────
+const prose = [
+  'The anchor is the load-bearing fix.',
+  'Peek converts the fatal failure mode into a two second recovery, which is the point.',
+  'Nothing else in this category has it; that is the whole differentiator.',
+].join('\n');
+$('sourceInput').value = prose;
+$('sourceForm').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+
+check('plays after load', state() === 'reading', state());
+check('title rendered', ($('docTitle').textContent || '').length > 0);
+check('progress segments built', $('progressTrack').children.length > 0);
+check('flash painted', ($('flash').textContent || '').trim().length > 0);
+check('keyhint shown on first run', $('keyHint').hidden === false);
+
+// ── pause / peek round trip ─────────────────────────────────────────────
+key(' ');
+check('space pauses', state() === 'paused', state());
+key('ArrowDown');
+check('down arrow peeks', state() === 'peek', state());
+check('peek shows the paragraph', ($('peekProse').textContent || '').length > 0);
+check('peek highlights the current words', $('peekProse').querySelector('.peek-current') !== null);
+key('ArrowDown');
+check('down arrow resumes from peek', state() === 'reading', state());
+
+// ── chrome auto-hide must re-arm after a keypress (finding 5) ───────────
+const hasChrome = () => dom.document.body.classList.contains('chrome-on');
+key('ArrowUp');
+check('keypress reveals chrome', hasChrome());
+await new Promise((r) => setTimeout(r, 1500));
+check('chrome fades again after a keypress', !hasChrome());
+
+// ── seeking ─────────────────────────────────────────────────────────────
+key(' ');
+for (let i = 0; i < 40; i++) key('ArrowRight');
+const atEnd = $('sectionLabel').textContent;
+for (let i = 0; i < 40; i++) key('ArrowLeft');
+check('seeking both ways keeps a valid position',
+  state() === 'paused' && ($('timeLeft').textContent || '').length > 0, atEnd);
+
+// keyboard activation of the rail must NOT jump to word 0 (finding 4)
+key('ArrowRight', $('progress'));
+key('ArrowRight', $('progress'));
+const beforeEnter = $('progress').getAttribute('aria-valuenow');
+$('progress').dispatchEvent(Object.assign(new dom.window.Event('click', { bubbles: true }), { detail: 0, clientX: 0 }));
+check('keyboard click on the rail does not seek to zero',
+  $('progress').getAttribute('aria-valuenow') === beforeEnter, `${beforeEnter} -> ${$('progress').getAttribute('aria-valuenow')}`);
+
+// ── read as text ────────────────────────────────────────────────────────
+click('readAsTextBtn');
+check('text view opens', $('textView').hidden === false);
+check('text view renders blocks', $('textViewBody').children.length > 0);
+click('textViewClose');
+check('text view closes', $('textView').hidden === true);
+
+// ── finish → read again (finding 1) ─────────────────────────────────────
+key('End', $('progress'));
+key(' ');
+await new Promise((r) => setTimeout(r, 4000));
+check('reaches the finished state', state() === 'finished', state());
+check('finished shows elapsed', ($('finElapsed').textContent || '') !== '0:00', $('finElapsed').textContent);
+check('finished shows a recap', $('finRecap').children.length > 0);
+check('read-again names its speed', /Read again at \d+ wpm/.test($('readAgainBtn').textContent || ''));
+
+click('readAgainBtn');
+check('"Read again" actually restarts', state() === 'reading', state());
+check('"Read again" is back at the top', $('progress').getAttribute('aria-valuenow') === '0');
+
+// ── back to idle ────────────────────────────────────────────────────────
+key('Escape');
+check('escape returns to idle', state() === 'idle', state());
+check('demo does not run for a returning reader',
+  dom.document.body.classList.contains('first-run') === false);
+
+for (const t of timers) clearTimeout(t);
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);
