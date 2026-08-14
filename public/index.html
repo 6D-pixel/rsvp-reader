@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RSVP Reader — speed-read from a URL</title>
+<meta name="description" content="Paste a URL, read it one flash at a time — several words per flash, not one." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <h1 class="wordmark">RSVP<span>Reader</span></h1>
+  <button id="themeToggle" class="ghost" type="button" aria-label="Switch theme">Theme</button>
+</header>
+
+<main>
+  <section class="source" id="sourcePanel">
+    <form id="urlForm" class="urlrow" autocomplete="off">
+      <input
+        id="urlInput"
+        type="url"
+        placeholder="https://example.com/an-article"
+        aria-label="Article URL"
+        spellcheck="false"
+        required />
+      <button type="submit" id="loadBtn">Load</button>
+    </form>
+
+    <details id="pasteWrap">
+      <summary>or paste text</summary>
+      <textarea id="pasteInput" rows="7" placeholder="Paste an article here…" spellcheck="false"></textarea>
+      <button type="button" id="pasteBtn">Use this text</button>
+    </details>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="reader" id="reader" hidden>
+    <p class="meta" id="meta"></p>
+
+    <div class="stage" id="stage" tabindex="0" aria-label="Reading display. Space to play or pause.">
+      <div class="rail" aria-hidden="true"></div>
+      <div class="flash" id="flash"></div>
+      <div class="rail" aria-hidden="true"></div>
+    </div>
+
+    <div class="progress" id="progress" role="slider" tabindex="0"
+         aria-label="Position in article" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <p class="counter"><span id="counter">0 / 0</span><span id="remaining"></span></p>
+
+    <div class="transport">
+      <button type="button" id="restartBtn" class="ghost" aria-label="Restart">⏮</button>
+      <button type="button" id="backBtn" class="ghost" aria-label="Back">◀</button>
+      <button type="button" id="playBtn" class="primary" aria-label="Play">Play</button>
+      <button type="button" id="fwdBtn" class="ghost" aria-label="Forward">▶</button>
+      <button type="button" id="newBtn" class="ghost" aria-label="Load something else">New</button>
+    </div>
+
+    <div class="settings">
+      <label class="setting">
+        <span class="label">Speed <b id="wpmVal">400</b> wpm</span>
+        <input id="wpm" type="range" min="100" max="1000" step="25" value="400" />
+      </label>
+      <label class="setting">
+        <span class="label">Words per flash <b id="chunkVal">3</b></span>
+        <input id="chunk" type="range" min="1" max="6" step="1" value="3" />
+      </label>
+      <label class="setting toggle">
+        <input id="orp" type="checkbox" checked />
+        <span class="label">Focus letter</span>
+      </label>
+      <label class="setting toggle">
+        <input id="pausePunct" type="checkbox" checked />
+        <span class="label">Pause at punctuation</span>
+      </label>
+    </div>
+
+    <p class="hint">Space play/pause · ← → step · ↑ ↓ speed · R restart</p>
+  </section>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>
