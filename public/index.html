@@ -3,11 +3,53 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>RSVP Reader — read a link one flash at a time</title>
-<meta name="description" content="Paste a link or the text itself. Read it at the pace you choose, with the focus letter held at one column that never moves." />
+<title>RSVP Reader — speed read any article from a URL</title>
+<meta name="description" content="Paste a link and speed read the article: several words per flash at a focus point that never moves, 100–1000 wpm, plus a follow-along highlight over the full text. Free, no sign-up." />
 <meta name="color-scheme" content="light dark" />
+<link rel="canonical" href="https://rsvp-reader-teal-phi.vercel.app/" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="RSVP Reader" />
+<meta property="og:url" content="https://rsvp-reader-teal-phi.vercel.app/" />
+<meta property="og:title" content="RSVP Reader — speed read any article from a URL" />
+<meta property="og:description" content="Paste a link and speed read the article: several words per flash at a focus point that never moves, plus a follow-along highlight over the full text." />
+<meta property="og:image" content="https://rsvp-reader-teal-phi.vercel.app/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="The words “the whole article” with the letter o held in amber between two hairlines marking the focus column." />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="RSVP Reader — speed read any article from a URL" />
+<meta name="twitter:description" content="Paste a link and speed read the article: several words per flash at a focus point that never moves." />
+<meta name="twitter:image" content="https://rsvp-reader-teal-phi.vercel.app/og.png" />
+
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='none'/%3E%3Crect x='11.5' y='4' width='1' height='7' fill='%237C87A0'/%3E%3Crect x='11.5' y='21' width='1' height='7' fill='%237C87A0'/%3E%3Ctext x='12' y='21' font-family='Helvetica,Arial,sans-serif' font-size='16' font-weight='600' fill='%239C5200'%3Ea%3C/text%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="/og.png" />
 <link rel="stylesheet" href="/style.css" />
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "RSVP Reader",
+  "url": "https://rsvp-reader-teal-phi.vercel.app/",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any modern browser",
+  "browserRequirements": "Requires JavaScript",
+  "description": "A speed reader that takes a URL, extracts the article, and flashes it several words at a time at a fixed focus point. Includes a follow-along highlight over the full text, adjustable words per flash, and 100–1000 wpm.",
+  "image": "https://rsvp-reader-teal-phi.vercel.app/og.png",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "featureList": [
+    "Read any article by pasting its URL",
+    "Several words per flash, not one",
+    "Adjustable speed from 100 to 1000 words per minute",
+    "Follow-along highlight over the full article text",
+    "Resume where you stopped",
+    "Keyboard control"
+  ]
+}
+</script>
 </head>
 
 <!-- data-state: idle | loading | reading | paused | peek | finished
@@ -74,6 +116,57 @@
       <a class="bookmarklet" id="bookmarklet" href="#" draggable="true">Read this page</a>
       <span>— drag it to your bookmarks bar.</span>
     </footer>
+
+    <!-- Below the fold. Real prose, because a single-page app is otherwise
+         almost entirely unindexable — and because these are the questions
+         people actually arrive with. -->
+    <section class="about" aria-labelledby="aboutHeading">
+      <h2 id="aboutHeading">What this is</h2>
+      <p>RSVP Reader is a free speed-reading tool. Paste the link to an article and it
+        fetches the text, strips the navigation and ads, and presents it one flash at a
+        time — so your eyes stop moving and the words come to you instead.</p>
+      <p>RSVP stands for <em>rapid serial visual presentation</em>. Ordinary reading spends a
+        surprising share of its time on saccades, the small jumps your eyes make between
+        words. Hold the words in one place and that cost disappears, which is why most
+        people read comfortably faster this way after a few minutes of practice.</p>
+
+      <h3>Several words per flash, not one</h3>
+      <p>Most RSVP tools show a single word at a time. This one shows up to four, grouped so
+        a group never straddles a sentence boundary. Short function words ride along with
+        the word they belong to, which reads far more naturally than metering them out
+        one by one.</p>
+
+      <h3>A focus point that never moves</h3>
+      <p>One letter in each flash is marked in amber and pinned to the same column for the
+        whole session. That column is the only thing your eye has to hold. Two hairlines
+        above and below mark it, so the anchor is still visible between flashes.</p>
+
+      <h3>Follow along in the full text</h3>
+      <p>Speed reading fails when you lose the thread and have no cheap way back. Press
+        <strong>Read as text</strong> for the whole article as ordinary prose, with a
+        highlight that moves through it at the same words-per-minute setting. Press play
+        to follow along, or just read normally and pick the flash reader back up wherever
+        the highlight reached.</p>
+
+      <h3>Built for long documents</h3>
+      <p>A specification or a long report runs to thousands of words and will not finish in
+        one sitting. Progress is segmented by section, your position is remembered per
+        article, and anything you start appears under <em>Continue reading</em> with the
+        section you got to.</p>
+
+      <h3>Speed, and what to expect</h3>
+      <p>The range runs from 100 to 1000 words per minute; the default is 350, roughly
+        average reading pace. Most people find 400–600 comfortable for familiar material
+        and drop back for dense or technical text. Punctuation gets a longer beat,
+        headings are held still rather than flashed, and code blocks are skipped rather
+        than shown a word at a time.</p>
+
+      <h3>Privacy</h3>
+      <p>No account, no tracking, no analytics. Articles are fetched by the site's own
+        server so your browser never contacts the source directly. Your reading position
+        and preferences are stored locally in your own browser and are never sent
+        anywhere.</p>
+    </section>
   </section>
 
   <!-- ══ READER (reading / paused / peek) ══════════════════════════════ -->
@@ -179,6 +272,16 @@
       <button type="button" class="btn" id="textViewClose">Back to the reader</button>
       <h2 id="textViewTitle" class="finished__title"></h2>
       <div class="textview__body" id="textViewBody"></div>
+    </div>
+
+    <!-- Follow-along control. Opens paused; the highlight tracks the same
+         words-per-flash grouping the flash reader uses. -->
+    <div class="textbar" id="textBar">
+      <button type="button" class="btn btn--primary btn--round" id="textPlayBtn" aria-label="Start following along">
+        <span aria-hidden="true" id="textPlayGlyph">▶</span>
+      </button>
+      <span class="textbar__label" id="textFollowLabel">Follow along</span>
+      <span class="textbar__pos data" id="textPos"></span>
     </div>
   </section>
 

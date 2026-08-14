@@ -209,6 +209,7 @@ const el = {};
   'keyHint', 'sectionLabel', 'timeLeft',
   'progress', 'progressTrack', 'segmentTpl',
   'peek', 'peekProse', 'textView', 'textViewTitle', 'textViewBody', 'textViewClose',
+  'textPlayBtn', 'textPlayGlyph', 'textFollowLabel', 'textPos',
   'finishedView', 'finTitle', 'finElapsed', 'finWpm', 'finWords', 'finRecap',
   'finSkippedPanel', 'finSkipped', 'readAgainBtn', 'finLibraryBtn',
   'srStatus',
@@ -657,19 +658,145 @@ function closePeek() {
   if (hadFocus) el.stage.focus({ preventScroll: true });
 }
 
+/* ── text view + follow-along highlight ───────────────────────────────── */
+
+/* Chunk index -> its <span> in the text view, so highlighting is a class
+   swap on two nodes rather than a re-render. Rebuilt on every open, because
+   words-per-flash may have changed since last time. */
+const textSpans = new Map();
+
+const tv = {
+  playing: false,
+  timer: null,
+  index: 0,
+};
+
 function renderTextView() {
   el.textViewTitle.textContent = doc.title || 'The document';
   el.textViewBody.textContent = '';
-  doc.blocks.forEach((b) => {
+  textSpans.clear();
+
+  // Chunks grouped by the block they came from, so each block can be rebuilt
+  // as a run of spans without re-tokenising anything.
+  const byBlock = new Map();
+  doc.chunks.forEach((c, i) => {
+    if (c.blockIndex < 0 || !c.words || !c.words.length) return;
+    if (!byBlock.has(c.blockIndex)) byBlock.set(c.blockIndex, []);
+    byBlock.get(c.blockIndex).push(i);
+  });
+
+  doc.blocks.forEach((b, blockIndex) => {
     let node;
     if (isHeading(b.type)) node = document.createElement(b.type === 'h1' ? 'h2' : b.type);
     else if (b.type === 'quote') node = document.createElement('blockquote');
     else if (isCard(b.type)) node = document.createElement('pre');
-    else if (b.type === 'li') { node = document.createElement('ul'); const li = document.createElement('li'); li.textContent = b.text; node.appendChild(li); el.textViewBody.appendChild(node); return; }
+    else if (b.type === 'li') node = document.createElement('li');
     else node = document.createElement('p');
-    node.textContent = b.text;
-    el.textViewBody.appendChild(node);
+
+    const ids = byBlock.get(blockIndex);
+    if (!ids || isCard(b.type)) {
+      // Cards keep their original whitespace; blocks with no chunks (nothing
+      // to follow) render as plain prose.
+      node.textContent = b.text;
+    } else {
+      ids.forEach((i, n) => {
+        if (n) node.appendChild(document.createTextNode(' '));
+        const span = document.createElement('span');
+        span.className = 'tw';
+        // Article text is untrusted — textContent only, never innerHTML.
+        span.textContent = doc.chunks[i].words.join(' ');
+        node.appendChild(span);
+        textSpans.set(i, span);
+      });
+    }
+
+    if (b.type === 'li') {
+      const ul = document.createElement('ul');
+      ul.appendChild(node);
+      el.textViewBody.appendChild(ul);
+    } else {
+      el.textViewBody.appendChild(node);
+    }
   });
+}
+
+function paintTextHighlight(i, { scroll = true } = {}) {
+  const prev = textSpans.get(tv.index);
+  if (prev) prev.classList.remove('tw--on');
+  tv.index = i;
+  const span = textSpans.get(i);
+  if (!span) return;
+  span.classList.add('tw--on');
+
+  el.textPos.textContent =
+    `${Math.min(doc.chunks[i]?.startWord ?? 0, doc.words).toLocaleString()} / ${doc.words.toLocaleString()}`;
+
+  if (!scroll) return;
+  // Only scroll when the highlight has left the comfortable middle band —
+  // scrolling on every step makes the page twitch under the reader's eye.
+  const r = typeof span.getBoundingClientRect === 'function'
+    ? span.getBoundingClientRect()
+    : null;
+  if (!r) return;
+  const top = window.innerHeight * 0.25;
+  const bottom = window.innerHeight * 0.7;
+  if (r.top < top || r.bottom > bottom) {
+    scrollSpanIntoView(span, reducedMotion ? 'auto' : 'smooth');
+  }
+}
+
+/* linkedom (used by test/boot.mjs) implements neither of the layout APIs, and
+   neither is load-bearing — skipping them costs the tests nothing. */
+function scrollSpanIntoView(span, behavior) {
+  if (typeof span.scrollIntoView === 'function') {
+    span.scrollIntoView({ block: 'center', behavior });
+  }
+}
+
+/** Next chunk that actually has a span — skips breaks, headings and cards. */
+function nextFollowable(from) {
+  for (let i = from; i < doc.chunks.length; i++) if (textSpans.has(i)) return i;
+  return -1;
+}
+
+function textTick() {
+  const d = durationOf(tv.index);
+  tv.timer = setTimeout(() => {
+    const next = nextFollowable(tv.index + 1);
+    if (next === -1) {
+      stopTextFollow();
+      return;
+    }
+    paintTextHighlight(next);
+    textTick();
+  }, Math.max(60, d));
+}
+
+function startTextFollow() {
+  if (!textSpans.size) return;
+  if (!textSpans.has(tv.index)) {
+    const first = nextFollowable(tv.index);
+    if (first === -1) return;
+    paintTextHighlight(first);
+  }
+  tv.playing = true;
+  el.textPlayGlyph.textContent = '❚❚';
+  el.textPlayBtn.setAttribute('aria-label', 'Pause following along');
+  el.textFollowLabel.textContent = `Following at ${prefs.wpm} wpm`;
+  textTick();
+}
+
+function stopTextFollow() {
+  tv.playing = false;
+  clearTimeout(tv.timer);
+  tv.timer = null;
+  el.textPlayGlyph.textContent = '▶';
+  el.textPlayBtn.setAttribute('aria-label', 'Start following along');
+  el.textFollowLabel.textContent = 'Follow along';
+}
+
+function toggleTextFollow() {
+  tv.playing ? stopTextFollow() : startTextFollow();
 }
 
 function openTextView() {
@@ -680,10 +807,24 @@ function openTextView() {
   // inert, not aria-hidden: the stage is a focusable <button>, and
   // aria-hidden on a focusable element is a broken contract of its own.
   el.readerView.inert = true;
+
+  // Opens paused, at wherever the flash reader had got to.
+  stopTextFollow();
+  tv.index = -1;
+  const start = nextFollowable(rs.index) !== -1 ? nextFollowable(rs.index) : nextFollowable(0);
+  if (start !== -1) {
+    paintTextHighlight(start, { scroll: false });
+    scrollSpanIntoView(textSpans.get(start), 'auto');
+  }
+
   el.textViewClose.focus();
 }
 
 function closeTextView() {
+  stopTextFollow();
+  // Hand the position back, so the flash reader carries on from wherever the
+  // highlight reached rather than from where it was left.
+  if (textSpans.has(tv.index)) seekToChunk(tv.index);
   document.body.classList.remove('text-mode');
   el.textView.hidden = true;
   el.readerView.inert = false;
@@ -1052,6 +1193,7 @@ function wire() {
   el.libraryBtn.addEventListener('click', goIdle);
   el.readAsTextBtn.addEventListener('click', openTextView);
   el.textViewClose.addEventListener('click', () => { closeTextView(); el.stage.focus(); });
+  el.textPlayBtn.addEventListener('click', toggleTextFollow);
 
   el.wpmDown.addEventListener('click', () => setWpm(prefs.wpm - WPM_STEP));
   el.wpmUp.addEventListener('click', () => setWpm(prefs.wpm + WPM_STEP));
@@ -1121,6 +1263,12 @@ function onKey(e) {
 
   // The rail owns these; its own handler ran first and stopped propagation.
   if (t === el.progress && PROGRESS_KEYS.has(e.key)) return;
+
+  // In text mode the only transport is follow-along; the flash engine is paused.
+  if (!el.textView.hidden && e.key !== 'Escape' && e.key !== 'Tab') {
+    if (e.key === ' ') { e.preventDefault(); toggleTextFollow(); }
+    return;
+  }
 
   if (e.key === 'Escape') {
     if (!el.textView.hidden) { closeTextView(); return; }

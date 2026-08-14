@@ -121,10 +121,35 @@ $('progress').dispatchEvent(Object.assign(new dom.window.Event('click', { bubble
 check('keyboard click on the rail does not seek to zero',
   $('progress').getAttribute('aria-valuenow') === beforeEnter, `${beforeEnter} -> ${$('progress').getAttribute('aria-valuenow')}`);
 
-// ── read as text ────────────────────────────────────────────────────────
+// ── read as text + follow-along highlight ───────────────────────────────
 click('readAsTextBtn');
 check('text view opens', $('textView').hidden === false);
 check('text view renders blocks', $('textViewBody').children.length > 0);
+
+const spans = () => [...$('textViewBody').querySelectorAll('.tw')];
+const lit = () => $('textViewBody').querySelectorAll('.tw--on');
+
+check('text is split into followable spans', spans().length > 0, `${spans().length} spans`);
+check('opens paused', $('textPlayGlyph').textContent === '▶');
+check('exactly one span highlighted on open', lit().length === 1);
+
+// The highlight must land where the flash reader had got to, not at the top.
+const firstLit = spans().indexOf(lit()[0]);
+check('highlight starts at the reader position, not the top', firstLit > 0, `span #${firstLit}`);
+
+// Pressing play advances the highlight on the WPM clock.
+click('textPlayBtn');
+check('play flips the control to pause', $('textPlayGlyph').textContent === '❚❚');
+await new Promise((r) => setTimeout(r, 900));
+const after = spans().indexOf(lit()[0]);
+check('highlight advances while playing', after > firstLit, `${firstLit} -> ${after}`);
+check('still exactly one span highlighted', lit().length === 1);
+
+click('textPlayBtn');
+const paused = spans().indexOf(lit()[0]);
+await new Promise((r) => setTimeout(r, 500));
+check('pause stops the highlight', spans().indexOf(lit()[0]) === paused, `held at ${paused}`);
+
 click('textViewClose');
 check('text view closes', $('textView').hidden === true);
 

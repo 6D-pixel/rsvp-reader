@@ -447,6 +447,40 @@ body[data-state="finished"] .topbar { display: none; }
   cursor: grab;
 }
 
+/* Below-the-fold prose. Set in the body serif — this is the one part of the
+   idle view that is genuinely read rather than operated, so it gets the
+   reading face, a real measure, and no instrument styling. */
+.about {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--s6);
+  margin-top: var(--s5);
+  max-width: 34em;
+  font-family: var(--face-prose);
+  font-size: var(--t-md);
+  line-height: 1.65;
+  color: var(--ink-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.about h2 {
+  font-family: var(--face-flash);
+  font-size: var(--t-xl);
+  line-height: 1.2;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.about h3 {
+  font-family: var(--face-flash);
+  font-size: var(--t-md);
+  font-weight: 600;
+  color: var(--ink);
+  margin-top: var(--s4);
+  text-wrap: balance;
+}
+.about strong { color: var(--ink); font-weight: 600; }
+.about em { font-style: italic; }
+
 
 /* 6. READER — STAGE, GATE, ANCHOR ======================================== */
 
@@ -894,6 +928,55 @@ body.text-mode { overflow: hidden; }
   color: var(--ink-soft);
 }
 .textview__body ul { list-style: disc; padding-left: 1.2em; }
+
+/* Follow-along highlight -------------------------------------------------
+   The flash reader spends --signal on exactly one glyph, so the highlight
+   here uses a tinted ground rather than coloured text: it marks a position
+   without competing with the anchor's meaning. */
+.tw {
+  border-radius: var(--r1);
+  padding: 0.05em 0.1em;
+  margin: 0 -0.1em;
+  transition: background-color var(--d-fast) var(--ease),
+              color var(--d-fast) var(--ease);
+}
+.tw--on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Bottom bar: the only transport in text mode. */
+.textbar {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s5);
+  transform: translateX(-50%);
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s4) var(--s2) var(--s2);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-pill);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
+  max-width: calc(100vw - 2 * var(--s4));
+}
+.textbar__label {
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.textbar__pos {
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+@media (max-width: 30rem) {
+  .textbar__pos { display: none; }
+}
 .textview__body pre {
   font-family: var(--face-data);
   font-size: var(--t-sm);

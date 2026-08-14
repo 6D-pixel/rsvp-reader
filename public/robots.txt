@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /$
+Allow: /style.css
+Allow: /app.js
+Allow: /js/
+Allow: /og.png
+
+# The extractor is a fetch proxy, not content. Crawling it would burn the rate
+# limit and index nothing useful.
+Disallow: /api/
+
+Sitemap: https://rsvp-reader-teal-phi.vercel.app/sitemap.xml
