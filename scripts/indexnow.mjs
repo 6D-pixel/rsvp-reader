@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const HOST = 'speedread.vercel.app';
+const HOST = 'rsvp-reader-teal-phi.vercel.app';
 
 const key = fs.readFileSync(path.join(root, '.indexnow-key'), 'utf8').trim();
 if (!/^[A-Za-z0-9-]{8,128}$/.test(key)) {
