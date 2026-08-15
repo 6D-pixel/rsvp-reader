@@ -60,8 +60,16 @@
 
 <header class="topbar" id="topbar">
   <h1 class="wordmark">RSVP<span>·Reader</span></h1>
-  <button type="button" id="themeToggle" class="btn btn--quiet" aria-label="Switch to dark theme">Theme</button>
 </header>
+
+<!-- Session controls: reachable in every state, never inside the chrome that
+     fades during playback. The disc shows both grounds with the pivot on the
+     seam, and rotates to whichever one you are reading on. -->
+<div class="session">
+  <button type="button" class="ground" id="themeToggle" aria-label="Switch to dark theme">
+    <span class="ground__disc" aria-hidden="true"><span class="ground__pivot"></span></span>
+  </button>
+</div>
 
 <main id="main">
 
@@ -203,7 +211,6 @@
           <p class="doc__meta" id="docMeta"></p>
         </div>
         <div class="chrome__exits">
-          <button type="button" class="btn btn--quiet" id="themeToggleReader" aria-label="Switch theme">Theme</button>
           <button type="button" class="btn btn--quiet" id="readAsTextBtn">Read as text</button>
           <button type="button" class="btn btn--quiet" id="libraryBtn">Library</button>
         </div>
@@ -270,10 +277,7 @@
   <!-- ══ READ AS TEXT — the accessible rendering of the document ═══════ -->
   <section class="textview" id="textView" aria-labelledby="textViewTitle" hidden>
     <div class="textview__inner">
-      <div class="textview__bar">
-        <button type="button" class="btn" id="textViewClose">Back to the reader</button>
-        <button type="button" class="btn btn--quiet" id="themeToggleText" aria-label="Switch theme">Theme</button>
-      </div>
+      <button type="button" class="btn" id="textViewClose">Back to the reader</button>
       <h2 id="textViewTitle" class="finished__title"></h2>
       <div class="textview__body" id="textViewBody"></div>
     </div>

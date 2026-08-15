@@ -177,17 +177,21 @@ check('a single sliding marker is rendered',
   `${$('textViewBody').querySelectorAll('.tw-marker').length} markers`);
 
 // Theme must be reachable from the views you actually read in, not just home.
+// It is one persistent control now, so the assertion is that the SAME button
+// still works while the text view is open — it used to be unreachable here.
 const themeNow = () => dom.document.documentElement.dataset.theme;
 const beforeText = themeNow();
-click('themeToggleText');
+click('themeToggle');
 check('theme can be changed from the text view', themeNow() !== beforeText,
   `${beforeText || '(system)'} -> ${themeNow()}`);
+check('the theme control is outside the chrome that fades while reading',
+  !$('themeToggle').closest('.chrome') && !$('themeToggle').closest('.topbar'));
 
 click('textViewClose');
 check('text view closes', $('textView').hidden === true);
 
 const beforeReader = themeNow();
-click('themeToggleReader');
+click('themeToggle');
 check('theme can be changed while reading', themeNow() !== beforeReader,
   `${beforeReader} -> ${themeNow()}`);
 

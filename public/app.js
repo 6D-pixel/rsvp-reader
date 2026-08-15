@@ -197,7 +197,7 @@ async function extract(url, signal) {
    would imply they are toggled from script, and they are not. */
 const el = {};
 [
-  'themeToggle', 'themeToggleReader', 'themeToggleText',
+  'themeToggle',
   'idleView', 'demoFlash',
   'sourceForm', 'sourceInput', 'loadBtn', 'loadBtnLabel', 'cancelBtn', 'errorMsg',
   'libraryList', 'libraryEmpty', 'libraryRowTpl', 'bookmarklet',
@@ -1178,16 +1178,16 @@ function goIdle() {
 }
 
 function wire() {
-  function toggleTheme() {
+  // One control, one place. It lives outside .topbar and .chrome so no state
+  // can take it away mid-read.
+  el.themeToggle.addEventListener('click', () => {
     const dark = prefs.theme
       ? prefs.theme === 'dark'
       : window.matchMedia('(prefers-color-scheme: dark)').matches;
     prefs.theme = dark ? 'light' : 'dark';
     savePrefs();
     applyTheme();
-  }
-  [el.themeToggle, el.themeToggleReader, el.themeToggleText]
-    .forEach((b) => b && b.addEventListener('click', toggleTheme));
+  });
 
   el.sourceForm.addEventListener('submit', (e) => {
     e.preventDefault();

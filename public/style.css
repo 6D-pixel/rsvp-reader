@@ -30,6 +30,7 @@
   --signal:      #8A4600;
   --danger:      #A3241C;
   --highlight:   rgba(176, 116, 20, 0.22);
+  --disc-turn:   0deg;
 
   /* Light only. The page is lit from above, the way a page on a desk is —
      barely perceptible, and that is the point: a gradient you notice on a
@@ -97,6 +98,7 @@
     --signal:     #F5B23C;
     --danger:     #F08A85;
     --highlight:  rgba(245, 178, 60, 0.20);
+    --disc-turn:  180deg;
   }
 }
 
@@ -116,6 +118,7 @@
   --signal:     #F5B23C;
   --danger:     #F08A85;
   --highlight:  rgba(245, 178, 60, 0.20);
+  --disc-turn:  180deg;
   color-scheme: dark;
 }
 
@@ -136,6 +139,7 @@
   --signal:     #8A4600;
   --danger:     #A3241C;
   --highlight:  rgba(176, 116, 20, 0.22);
+  --disc-turn:  0deg;
   color-scheme: light;
 }
 
@@ -946,13 +950,6 @@ body.text-mode { overflow: hidden; }
   overflow-y: auto;
   padding: var(--s6) var(--s5) var(--s8);
 }
-.textview__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-}
-
 .textview__inner {
   max-width: 34em;
   margin-inline: auto;
@@ -1015,9 +1012,14 @@ body.text-mode { overflow: hidden; }
 .tw-marker--on { opacity: 1; }
 
 /* The marker is positioned, so the prose needs a stacking context of its own
-   or it would paint underneath. */
+   or it would paint underneath.
+
+   The marker has to be excluded by name: it is also a direct child, so a bare
+   `> *` matched it at equal specificity and, being later in the file, overrode
+   its position:absolute — dropping it into normal flow as a visible block
+   instead of a highlight sitting behind the words. */
 .textview__body { position: relative; }
-.textview__body > * { position: relative; z-index: 1; }
+.textview__body > *:not(.tw-marker) { position: relative; z-index: 1; }
 
 /* Bottom bar: the only transport in text mode. */
 .textbar {
@@ -1202,4 +1204,79 @@ body.text-mode { overflow: hidden; }
   .pivot { color: Highlight; }
   .seg__fill { background: Highlight; }
   .btn { border-color: ButtonBorder; }
+}
+
+
+/* 11. SESSION CONTROLS ==================================================== */
+
+/* Theme is a session setting, not a transport action. It sat inside .topbar,
+   which is display:none while reading, and later inside .chrome, which fades
+   to pointer-events:none a second after you stop moving — so by the time you
+   aimed at it, it was gone. This cluster sits outside both and is clickable in
+   every state. */
+.session {
+  position: fixed;
+  top: var(--s4);
+  right: var(--s5);
+  z-index: 40;
+  display: flex;
+  gap: var(--s2);
+}
+
+/* The reading surface is meant to be bare, so the control recedes while the
+   words are moving — but it never stops being clickable, which is the whole
+   point of moving it out here. */
+body[data-state="reading"]:not(.chrome-on) .session { opacity: 0.28; }
+.session:hover,
+.session:focus-within { opacity: 1 !important; }
+.session { transition: opacity var(--d-med) var(--ease); }
+
+/* The control is the two grounds you can read on, with the pivot on the seam.
+   The halves are fixed colours, not tokens: it is a preview of both options,
+   so it must not repaint itself into whichever one you are already using. */
+.ground {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: border-color var(--d-fast) var(--ease),
+              transform var(--d-fast) var(--ease);
+}
+.ground:hover { border-color: var(--accent); }
+.ground:active { transform: scale(0.94); }
+
+.ground__disc {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(105deg, #F0EBE0 0 50%, #0F1219 50% 100%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+  transform: rotate(var(--disc-turn));
+  transition: transform var(--d-med) var(--ease);
+}
+
+/* One point of light, on the seam — the same idea the reader is built around. */
+.ground__pivot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: var(--r-pill);
+  background: #C97A16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ground__disc, .session { transition: none; }
+}
+
+@media (max-width: 30rem) {
+  .session { top: var(--s3); right: var(--s4); }
 }
