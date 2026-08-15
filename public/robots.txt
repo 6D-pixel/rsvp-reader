@@ -9,4 +9,4 @@ Allow: /og.png
 # limit and index nothing useful.
 Disallow: /api/
 
-Sitemap: https://rsvp-reader-teal-phi.vercel.app/sitemap.xml
+Sitemap: https://speedreader-app.vercel.app/sitemap.xml

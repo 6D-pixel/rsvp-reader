@@ -3,7 +3,7 @@
 Give it a link and it fetches the article. Give it text and it reads that. Either way the words
 come to you one flash at a time, at **one column that never moves**.
 
-Live: <https://rsvp-reader-teal-phi.vercel.app>
+Live: <https://speedreader-app.vercel.app>
 
 Most speed readers make you choose. Paste-only tools chunk properly; URL-capable ones flash a single
 word at a time. This does both — and then fixes the thing that actually makes people quit RSVP:
