@@ -489,15 +489,22 @@ function setState(next) {
    skip re-arming, which pinned it on after the first keypress). */
 const CHROME_HOLD_MS = 200;
 const CHROME_HOLD_STICKY_MS = 1200;
+/* Touching a control is a statement that you are using the panel, not passing
+   over it. 200ms is right for a stray pointer move and hopeless for adjusting
+   speed: the steppers were unreachable while reading because the chrome went
+   before you could aim, and they never re-armed it. */
+const CHROME_HOLD_ACTIVE_MS = 4500;
 
 let chromeTimer = 0;
-function showChrome(sticky) {
+function showChrome(hold) {
   document.body.classList.add('chrome-on');
   clearTimeout(chromeTimer);
   if (rs.state !== 'reading') return;
   chromeTimer = setTimeout(() => {
     if (rs.state === 'reading') document.body.classList.remove('chrome-on');
-  }, sticky ? CHROME_HOLD_STICKY_MS : CHROME_HOLD_MS);
+  }, hold === 'active' ? CHROME_HOLD_ACTIVE_MS
+     : hold ? CHROME_HOLD_STICKY_MS
+     : CHROME_HOLD_MS);
 }
 
 function play() {
@@ -1338,6 +1345,15 @@ function wire() {
 
   el.wpmDown.addEventListener('click', () => setWpm(prefs.wpm - WPM_STEP));
   el.wpmUp.addEventListener('click', () => setWpm(prefs.wpm + WPM_STEP));
+
+  /* Any use of the panel holds it open, so speed can be adjusted in several
+     steps without racing the fade. Delegated, so it covers every control the
+     panel gains later rather than the ones it happens to have today. */
+  const chromeEl = document.getElementById('chrome');
+  if (chromeEl) {
+    ['pointerdown', 'click', 'keydown'].forEach((type) =>
+      chromeEl.addEventListener(type, () => showChrome('active')));
+  }
   el.chunkDown.addEventListener('click', () => setChunkSize(prefs.chunk - 1));
   el.chunkUp.addEventListener('click', () => setChunkSize(prefs.chunk + 1));
 
