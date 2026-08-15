@@ -751,20 +751,41 @@ function renderTextView() {
  */
 function moveMarker(span, slideMs) {
   if (!textMarker || !span) return;
-  const left = span.offsetLeft;
-  const top = span.offsetTop;
-  const width = span.offsetWidth;
-  // linkedom has no layout engine; there is nothing to position in the tests.
-  if (typeof left !== 'number' || typeof top !== 'number') return;
 
-  const sameLine = tv.markerTop !== null && Math.abs(top - tv.markerTop) < 4;
+  /* An inline span that WRAPS across a line reports offsetLeft/offsetWidth for
+     the union of its line fragments. Measured in Chrome: a two-word chunk
+     broken over a line came back 504px wide with the marker landing 441px away
+     from the text — a wide bar sitting in the wrong place. That is the bug this
+     highlight kept showing. getClientRects returns one rect per fragment, so
+     take the first and measure against the body's own box; both rects are
+     viewport-relative and read in the same frame, so the difference is correct
+     at any scroll offset. */
+  const host = el.textViewBody;
+  // linkedom has no layout engine; there is nothing to position in the tests.
+  if (typeof span.getClientRects !== 'function'
+      || typeof host.getBoundingClientRect !== 'function') return;
+  const rects = span.getClientRects();
+  if (!rects.length) return;
+
+  const r = rects[0];
+  const base = host.getBoundingClientRect();
+  const left = Math.round(r.left - base.left);
+  const top = Math.round(r.top - base.top);
+  const width = Math.round(r.width);
+
+  // A chunk split over two lines has no single box to slide along, so it jumps,
+  // the same as any other change of line.
+  const sameLine = rects.length === 1
+    && tv.markerTop !== null
+    && Math.abs(top - tv.markerTop) < 4;
   const ms = sameLine ? Math.max(0, slideMs) : 0;
   textMarker.style.transition = ms
     ? `transform ${ms}ms linear, width ${ms}ms linear`
     : 'none';
   textMarker.style.transform = `translate(${left}px, ${top}px)`;
   textMarker.style.width = `${width}px`;
-  textMarker.style.height = `${span.offsetHeight || 0}px`;
+  // The fragment's own height, not the span's — a wrapped span is twice as tall.
+  textMarker.style.height = `${Math.round(r.height)}px`;
   textMarker.classList.add('tw-marker--on');
   tv.markerTop = top;
 }
