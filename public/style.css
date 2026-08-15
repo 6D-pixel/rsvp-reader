@@ -29,6 +29,7 @@
   --accent-ink:  #FFFFFF;
   --signal:      #8A4600;
   --danger:      #A3241C;
+  --highlight:   rgba(176, 116, 20, 0.22);
 
   /* Light only. The page is lit from above, the way a page on a desk is —
      barely perceptible, and that is the point: a gradient you notice on a
@@ -95,6 +96,7 @@
     --accent-ink: #0F1219;
     --signal:     #F5B23C;
     --danger:     #F08A85;
+    --highlight:  rgba(245, 178, 60, 0.20);
   }
 }
 
@@ -113,6 +115,7 @@
   --accent-ink: #0F1219;
   --signal:     #F5B23C;
   --danger:     #F08A85;
+  --highlight:  rgba(245, 178, 60, 0.20);
   color-scheme: dark;
 }
 
@@ -132,6 +135,7 @@
   --accent-ink: #FFFFFF;
   --signal:     #8A4600;
   --danger:     #A3241C;
+  --highlight:  rgba(176, 116, 20, 0.22);
   color-scheme: light;
 }
 
@@ -942,6 +946,13 @@ body.text-mode { overflow: hidden; }
   overflow-y: auto;
   padding: var(--s6) var(--s5) var(--s8);
 }
+.textview__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
 .textview__inner {
   max-width: 34em;
   margin-inline: auto;
@@ -979,13 +990,34 @@ body.text-mode { overflow: hidden; }
   border-radius: var(--r1);
   padding: 0.05em 0.1em;
   margin: 0 -0.1em;
-  transition: background-color var(--d-fast) var(--ease),
-              color var(--d-fast) var(--ease);
 }
-.tw--on {
-  background: var(--accent);
-  color: var(--accent-ink);
+
+/* .tw--on is a state hook only. Inverting the word's colour is what made this
+   uncomfortable to read — the text keeps --ink and the marker below supplies
+   the highlight. */
+.tw--on { }
+
+/* One element that slides along the line, the way a finger tracks text, rather
+   than one highlight vanishing while another appears somewhere else. It sits
+   behind the words, so nothing about the type changes as it passes. */
+.tw-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  height: 1.35em;
+  border-radius: var(--r1);
+  background: var(--highlight);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
 }
+.tw-marker--on { opacity: 1; }
+
+/* The marker is positioned, so the prose needs a stacking context of its own
+   or it would paint underneath. */
+.textview__body { position: relative; }
+.textview__body > * { position: relative; z-index: 1; }
 
 /* Bottom bar: the only transport in text mode. */
 .textbar {

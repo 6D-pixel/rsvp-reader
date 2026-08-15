@@ -170,8 +170,26 @@ const paused = spans().indexOf(lit()[0]);
 await new Promise((r) => setTimeout(r, 500));
 check('pause stops the highlight', spans().indexOf(lit()[0]) === paused, `held at ${paused}`);
 
+// The highlight is a single sliding element, not a class hopping between
+// spans — one marker exists and it is never duplicated per render.
+check('a single sliding marker is rendered',
+  $('textViewBody').querySelectorAll('.tw-marker').length === 1,
+  `${$('textViewBody').querySelectorAll('.tw-marker').length} markers`);
+
+// Theme must be reachable from the views you actually read in, not just home.
+const themeNow = () => dom.document.documentElement.dataset.theme;
+const beforeText = themeNow();
+click('themeToggleText');
+check('theme can be changed from the text view', themeNow() !== beforeText,
+  `${beforeText || '(system)'} -> ${themeNow()}`);
+
 click('textViewClose');
 check('text view closes', $('textView').hidden === true);
+
+const beforeReader = themeNow();
+click('themeToggleReader');
+check('theme can be changed while reading', themeNow() !== beforeReader,
+  `${beforeReader} -> ${themeNow()}`);
 
 // ── finish → read again (finding 1) ─────────────────────────────────────
 key('End', $('progress'));

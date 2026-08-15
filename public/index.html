@@ -203,6 +203,7 @@
           <p class="doc__meta" id="docMeta"></p>
         </div>
         <div class="chrome__exits">
+          <button type="button" class="btn btn--quiet" id="themeToggleReader" aria-label="Switch theme">Theme</button>
           <button type="button" class="btn btn--quiet" id="readAsTextBtn">Read as text</button>
           <button type="button" class="btn btn--quiet" id="libraryBtn">Library</button>
         </div>
@@ -269,7 +270,10 @@
   <!-- ══ READ AS TEXT — the accessible rendering of the document ═══════ -->
   <section class="textview" id="textView" aria-labelledby="textViewTitle" hidden>
     <div class="textview__inner">
-      <button type="button" class="btn" id="textViewClose">Back to the reader</button>
+      <div class="textview__bar">
+        <button type="button" class="btn" id="textViewClose">Back to the reader</button>
+        <button type="button" class="btn btn--quiet" id="themeToggleText" aria-label="Switch theme">Theme</button>
+      </div>
       <h2 id="textViewTitle" class="finished__title"></h2>
       <div class="textview__body" id="textViewBody"></div>
     </div>

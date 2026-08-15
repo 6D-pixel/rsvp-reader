@@ -197,7 +197,7 @@ async function extract(url, signal) {
    would imply they are toggled from script, and they are not. */
 const el = {};
 [
-  'themeToggle',
+  'themeToggle', 'themeToggleReader', 'themeToggleText',
   'idleView', 'demoFlash',
   'sourceForm', 'sourceInput', 'loadBtn', 'loadBtnLabel', 'cancelBtn', 'errorMsg',
   'libraryList', 'libraryEmpty', 'libraryRowTpl', 'bookmarklet',
@@ -669,12 +669,20 @@ const tv = {
   playing: false,
   timer: null,
   index: 0,
+  markerTop: null,   // last line the marker was on, to decide slide vs jump
 };
+
+let textMarker = null;
 
 function renderTextView() {
   el.textViewTitle.textContent = doc.title || 'The document';
   el.textViewBody.textContent = '';
   textSpans.clear();
+  tv.markerTop = null;
+
+  textMarker = document.createElement('div');
+  textMarker.className = 'tw-marker';
+  el.textViewBody.appendChild(textMarker);
 
   // Chunks grouped by the block they came from, so each block can be rebuilt
   // as a run of spans without re-tokenising anything.
@@ -720,13 +728,46 @@ function renderTextView() {
   });
 }
 
-function paintTextHighlight(i, { scroll = true } = {}) {
+/* The sliding highlight.
+ *
+ * Moving a class between two spans means one highlight disappears and another
+ * appears somewhere else — which reads as a flicker, not as progress. Instead a
+ * single marker element is transformed to each word's box, so the highlight
+ * travels the way a finger does when someone tracks a line.
+ *
+ * Sliding across a line break would send it diagonally over the paragraph, so
+ * a change of line jumps instead. The slide is deliberately shorter than the
+ * word's own display time: it should arrive on the word and rest there, not
+ * still be creeping toward it when the next one is due.
+ */
+function moveMarker(span, slideMs) {
+  if (!textMarker || !span) return;
+  const left = span.offsetLeft;
+  const top = span.offsetTop;
+  const width = span.offsetWidth;
+  // linkedom has no layout engine; there is nothing to position in the tests.
+  if (typeof left !== 'number' || typeof top !== 'number') return;
+
+  const sameLine = tv.markerTop !== null && Math.abs(top - tv.markerTop) < 4;
+  const ms = sameLine ? Math.max(0, slideMs) : 0;
+  textMarker.style.transition = ms
+    ? `transform ${ms}ms linear, width ${ms}ms linear`
+    : 'none';
+  textMarker.style.transform = `translate(${left}px, ${top}px)`;
+  textMarker.style.width = `${width}px`;
+  textMarker.style.height = `${span.offsetHeight || 0}px`;
+  textMarker.classList.add('tw-marker--on');
+  tv.markerTop = top;
+}
+
+function paintTextHighlight(i, { scroll = true, slideMs = 0 } = {}) {
   const prev = textSpans.get(tv.index);
   if (prev) prev.classList.remove('tw--on');
   tv.index = i;
   const span = textSpans.get(i);
   if (!span) return;
   span.classList.add('tw--on');
+  moveMarker(span, slideMs);
 
   el.textPos.textContent =
     `${Math.min(doc.chunks[i]?.startWord ?? 0, doc.words).toLocaleString()} / ${doc.words.toLocaleString()}`;
@@ -767,7 +808,10 @@ function textTick() {
       stopTextFollow();
       return;
     }
-    paintTextHighlight(next);
+    // Slide over part of the next word's own time — long enough to read as
+    // movement, short enough that it is resting on the word while you read it.
+    const slide = reducedMotion ? 0 : Math.min(durationOf(next) * 0.55, 240);
+    paintTextHighlight(next, { slideMs: slide });
     textTick();
   }, Math.max(60, d));
 }
@@ -1134,14 +1178,16 @@ function goIdle() {
 }
 
 function wire() {
-  el.themeToggle.addEventListener('click', () => {
+  function toggleTheme() {
     const dark = prefs.theme
       ? prefs.theme === 'dark'
       : window.matchMedia('(prefers-color-scheme: dark)').matches;
     prefs.theme = dark ? 'light' : 'dark';
     savePrefs();
     applyTheme();
-  });
+  }
+  [el.themeToggle, el.themeToggleReader, el.themeToggleText]
+    .forEach((b) => b && b.addEventListener('click', toggleTheme));
 
   el.sourceForm.addEventListener('submit', (e) => {
     e.preventDefault();
