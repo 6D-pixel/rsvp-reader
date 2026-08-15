@@ -1238,6 +1238,26 @@ body.text-mode { overflow: hidden; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The bar's own stepper: same component, sized for a control strip. */
+.stepper--bar {
+  flex: 0 0 auto;
+  gap: var(--s1);
+}
+.stepper--bar .stepper__value {
+  min-width: 4.5em;
+  text-align: center;
+  font-size: var(--t-xs);
+}
+
+/* Every word is a target — pointing at your place beats hunting for it with a
+   transport. The affordance stays quiet so it never competes with the marker. */
+.tw {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .tw:hover { background: var(--highlight); }
+}
+
 .textbar__pos {
   font-size: var(--t-xs);
   color: var(--ink-soft);

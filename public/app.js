@@ -211,6 +211,7 @@ const el = {};
   'progress', 'progressTrack', 'segmentTpl',
   'peek', 'peekProse', 'textView', 'textViewTitle', 'textViewBody', 'textViewClose',
   'textPlayBtn', 'textPlayGlyph', 'textFollowLabel', 'textPos',
+  'textWpmDown', 'textWpmValue', 'textWpmUp',
   'finishedView', 'finTitle', 'finElapsed', 'finWpm', 'finWords', 'finRecap',
   'finSkippedPanel', 'finSkipped', 'readAgainBtn', 'finLibraryBtn',
   'srStatus',
@@ -779,8 +780,9 @@ function moveMarker(span, slideMs) {
     && tv.markerTop !== null
     && Math.abs(top - tv.markerTop) < 4;
   const ms = sameLine ? Math.max(0, slideMs) : 0;
+  // ease-out, not linear: it should settle onto the word rather than coast in.
   textMarker.style.transition = ms
-    ? `transform ${ms}ms linear, width ${ms}ms linear`
+    ? `transform ${ms}ms cubic-bezier(.22,.7,.24,1), width ${ms}ms cubic-bezier(.22,.7,.24,1)`
     : 'none';
   textMarker.style.transform = `translate(${left}px, ${top}px)`;
   textMarker.style.width = `${width}px`;
@@ -838,12 +840,59 @@ function textTick() {
       stopTextFollow();
       return;
     }
-    // Slide over part of the next word's own time — long enough to read as
-    // movement, short enough that it is resting on the word while you read it.
-    const slide = reducedMotion ? 0 : Math.min(durationOf(next) * 0.55, 240);
+    /* Land fast, then rest. At 55% of the word's own time the marker was still
+       in transit when the word changed again — measured lagging 70-100px behind
+       the lit word on nearly every step, which is what read as skipping. A
+       short eased move is still visibly motion, but it is ON the word for most
+       of the time you are looking at it. */
+    const slide = reducedMotion ? 0 : Math.min(durationOf(next) * 0.3, 130);
     paintTextHighlight(next, { slideMs: slide });
     textTick();
   }, Math.max(60, d));
+}
+
+function renderTextControls() {
+  if (el.textWpmValue) {
+    el.textWpmValue.textContent = '';
+    el.textWpmValue.append(String(prefs.wpm));
+    const u = document.createElement('span');
+    u.className = 'stepper__unit';
+    u.textContent = ' wpm';
+    el.textWpmValue.appendChild(u);
+  }
+  if (tv.playing && el.textFollowLabel) {
+    el.textFollowLabel.textContent = `Following at ${prefs.wpm} wpm`;
+  }
+}
+
+/* Speed is changed while reading, not before it — so it lives on the bar too,
+   and the running timer is re-armed from the new rate rather than waiting out
+   the old one. */
+function nudgeTextWpm(delta) {
+  prefs.wpm = clamp(prefs.wpm + delta * WPM_STEP, WPM_MIN, WPM_MAX);
+  savePrefs();
+  recomputeDurations();
+  renderControls();
+  renderTextControls();
+  if (tv.playing) {
+    clearTimeout(tv.timer);
+    textTick();
+  }
+  paintTextHighlight(tv.index, { scroll: false });
+}
+
+/* Start from wherever you actually are in the page. Reading rarely resumes at
+   the top, and hunting for your place with a transport is worse than pointing
+   at it. */
+function startFromSpan(span) {
+  let found = -1;
+  textSpans.forEach((node, i) => { if (node === span) found = i; });
+  if (found === -1) return;
+  const wasPlaying = tv.playing;
+  stopTextFollow();
+  tv.markerTop = null;              // treat as a jump, never a slide across the page
+  paintTextHighlight(found, { scroll: false });
+  if (wasPlaying) startTextFollow();
 }
 
 function startTextFollow() {
@@ -857,6 +906,7 @@ function startTextFollow() {
   el.textPlayGlyph.textContent = '❚❚';
   el.textPlayBtn.setAttribute('aria-label', 'Pause following along');
   el.textFollowLabel.textContent = `Following at ${prefs.wpm} wpm`;
+  renderTextControls();
   textTick();
 }
 
@@ -884,6 +934,7 @@ function openTextView() {
 
   // Opens paused, at wherever the flash reader had got to.
   stopTextFollow();
+  renderTextControls();
   tv.index = -1;
   const start = nextFollowable(rs.index) !== -1 ? nextFollowable(rs.index) : nextFollowable(0);
   if (start !== -1) {
@@ -1276,6 +1327,14 @@ function wire() {
   el.readAsTextBtn.addEventListener('click', openTextView);
   el.textViewClose.addEventListener('click', () => { closeTextView(); el.stage.focus(); });
   el.textPlayBtn.addEventListener('click', toggleTextFollow);
+  el.textWpmDown.addEventListener('click', () => nudgeTextWpm(-1));
+  el.textWpmUp.addEventListener('click', () => nudgeTextWpm(1));
+
+  // Delegated, because the spans are rebuilt on every open.
+  el.textViewBody.addEventListener('click', (e) => {
+    const span = e.target.closest && e.target.closest('.tw');
+    if (span) startFromSpan(span);
+  });
 
   el.wpmDown.addEventListener('click', () => setWpm(prefs.wpm - WPM_STEP));
   el.wpmUp.addEventListener('click', () => setWpm(prefs.wpm + WPM_STEP));
