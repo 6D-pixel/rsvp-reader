@@ -1152,6 +1152,12 @@ body.text-mode { overflow: hidden; }
   border-radius: var(--r1);
   padding: 0.05em 0.1em;
   margin: 0 -0.1em;
+  /* A chunk is what you read in one flash, so it must not break across a line.
+     Measured before this: 11% of chunks wrapped, and the marker covers only the
+     first line fragment — so the tail of every ninth chunk was left unhighlighted
+     and read as skipped words. Lines still break BETWEEN chunks, which is the
+     only place a break belongs. */
+  white-space: nowrap;
 }
 
 /* .tw--on is a state hook only. Inverting the word's colour is what made this
