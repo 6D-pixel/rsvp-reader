@@ -200,6 +200,7 @@ const el = {};
   'themeToggle',
   'idleView', 'demoFlash',
   'sourceForm', 'sourceInput', 'loadBtn', 'loadBtnLabel', 'cancelBtn', 'errorMsg',
+  'idleReadout',
   'libraryList', 'libraryEmpty', 'libraryRowTpl', 'bookmarklet',
   'readerView', 'stage', 'gate', 'flash', 'paraDot',
   'staticHeading', 'card', 'cardLabel', 'cardNote',
@@ -335,6 +336,14 @@ function renderControls() {
   u2.className = 'stepper__unit';
   u2.textContent = prefs.chunk === 1 ? 'word' : 'words';
   el.chunkValue.appendChild(u2);
+
+  // The same two settings, on the idle screen, where they decide how the next
+  // document opens. They persist between sessions and were otherwise invisible
+  // until you were already reading at a speed you did not choose today.
+  if (el.idleReadout) {
+    el.idleReadout.textContent =
+      `${prefs.wpm} wpm · ${prefs.chunk} ${prefs.chunk === 1 ? 'word' : 'words'} per flash`;
+  }
 
   el.wpmDown.disabled = prefs.wpm <= WPM_MIN;
   el.wpmUp.disabled = prefs.wpm >= WPM_MAX;
@@ -1147,7 +1156,10 @@ let demoTimer = 0;
 let demoAt = 0;
 
 function startDemo() {
-  if (!el.demoFlash || hasReadBefore()) return;
+  // The gate is on screen either way; what is optional is whether it moves.
+  // Reduced motion holds the sample frame that ships in the markup — which is
+  // what DESIGN.md §6 specifies and what this never actually honoured.
+  if (!el.demoFlash || hasReadBefore() || reducedMotion) return;
   demoParts = demoParts || pivotParts(el.demoFlash);
   const step = () => {
     const pair = DEMO.slice(demoAt, demoAt + 2).join(' ');

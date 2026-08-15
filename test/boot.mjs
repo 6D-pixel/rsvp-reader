@@ -214,6 +214,68 @@ check('escape returns to idle', state() === 'idle', state());
 check('demo does not run for a returning reader',
   dom.document.body.classList.contains('first-run') === false);
 
+// ── the session control must not sit on the chrome's own controls ───────
+//
+// This shipped broken: .session is fixed at the top-right with z-index 40, and
+// .chrome__exits is right-aligned inside .chrome's own padding. At 1280 the
+// 36px disc landed exactly on #libraryBtn and won hit-testing, so clicking
+// "Library" toggled the theme and the library was reachable only by Tab.
+//
+// The old assertion here — that the control is not inside .chrome — is
+// structural, and it passed happily throughout: being a sibling is precisely
+// what let it overlap. There is no layout in linkedom, so this cannot
+// hit-test. What it can do is check the arithmetic that hit-testing would
+// have caught: the corner the control occupies has to be reserved by the
+// cluster that shares it, and the reservation has to be at least as wide as
+// the control. Both are computed from the stylesheet's own tokens, so shrink
+// the padding or grow the disc and this fails.
+const css = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
+const rootBlock = css.slice(css.indexOf(':root {'), css.indexOf('color-scheme: light dark;'));
+const narrowBlock = css.slice(css.indexOf('@media (max-width: 30rem)'));
+
+const px = (v, scope) => {
+  v = String(v).trim();
+  const m = /^var\((--[a-z0-9-]+)\)$/.exec(v);
+  if (m) return px(decl(m[1], scope), scope);
+  if (/^calc\(/.test(v)) {
+    const inner = v.slice(5, -1).replace(/var\((--[a-z0-9-]+)\)/g, (_, n) => px(decl(n, scope), scope));
+    return Function(`"use strict";return (${inner.replace(/px/g, '')})`)();
+  }
+  if (v.endsWith('rem')) return parseFloat(v) * 16;
+  return parseFloat(v);
+};
+const decl = (name, scope) => {
+  const local = scope && new RegExp(`${name}:\\s*([^;]+);`).exec(scope);
+  if (local) return local[1];
+  return new RegExp(`${name}:\\s*([^;]+);`).exec(rootBlock)[1];
+};
+
+for (const [label, scope] of [['default', null], ['narrow (<=30rem)', narrowBlock]]) {
+  const size = px('var(--session-size)', scope);
+  const inset = px('var(--session-inset-x)', scope);
+  const gutter = px('var(--session-gutter)', scope);
+  check(`session gutter clears the control — ${label}`,
+    gutter >= inset + size,
+    `reserves ${gutter}px for a control needing ${inset + size}px`);
+  check(`session control keeps a ${px('var(--tap)', scope)}px target — ${label}`,
+    size - 2 * px(decl('inset', /\.ground::after \{[^}]*\}/.exec(css)[0]), scope) >= px('var(--tap)', scope),
+    `${size}px disc, hit area ${size - 2 * px(decl('inset', /\.ground::after \{[^}]*\}/.exec(css)[0]), scope)}px`);
+}
+
+// …and the cluster that shares the corner has to actually reserve it.
+const chromeTop = /\.chrome__top \{[^}]*\}/.exec(css)[0];
+check('the chrome reserves the session corner rather than drawing under it',
+  /padding:[^;]*var\(--session-gutter\)/.test(chromeTop),
+  chromeTop.match(/padding:[^;]*/)?.[0] || 'no padding declared');
+
+// Dimmed and clickable was the other half of it: the control paints over the
+// full-screen stage button, so on touch — which has no hover to un-dim it — a
+// tap meant to pause flipped the whole app between themes instead.
+const dimmed = /body\[data-state="reading"\]:not\(\.chrome-on\) \.session \{[^}]*\}/.exec(css);
+check('the receded session control is inert, not just faint',
+  dimmed !== null && /pointer-events:\s*none/.test(dimmed[0]),
+  dimmed ? dimmed[0].replace(/\s+/g, ' ') : 'no dim rule found');
+
 for (const t of timers) clearTimeout(t);
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

@@ -77,10 +77,11 @@
   <section class="view-idle" id="idleView" aria-labelledby="idleHeading">
     <h2 class="u-sr-only" id="idleHeading">Start reading</h2>
 
-    <!-- Hero: the product demonstrating itself at the real anchor.
-         Same stage/gate/flash machinery as the reader — if the anchor is
-         wrong you can see it here before typing anything. -->
-    <div class="hero">
+    <!-- The instrument at rest: the gate running the product on itself, the
+         one field it takes, and the settings the next document will start on.
+         Hero and input are one block because they are one thought — this is
+         what the reading looks like, and here is where you feed it. -->
+    <div class="console">
       <div class="hero__stage stage" id="demoStage" aria-hidden="true">
         <div class="gate" id="demoGate">
           <span class="rail rail--top"></span>
@@ -92,43 +93,47 @@
       </div>
       <p class="hero__line">One column, held still, while the words move past it. Give it a link
         and it fetches the article; give it text and it reads that instead.</p>
-    </div>
 
-    <form class="source" id="sourceForm" autocomplete="off">
-      <div class="source__row">
-        <label class="u-sr-only" for="sourceInput">Link or text to read</label>
-        <textarea
-          class="source__input"
-          id="sourceInput"
-          rows="1"
-          spellcheck="false"
-          enterkeyhint="go"
-          placeholder="Paste a link, or the text itself"></textarea>
-        <button type="submit" class="btn btn--primary source__submit" id="loadBtn">
-          <span id="loadBtnLabel">Read</span>
-        </button>
-        <button type="button" class="btn source__cancel" id="cancelBtn" hidden>Cancel</button>
-      </div>
-      <p class="error" id="errorMsg" role="alert"></p>
-    </form>
+      <form class="source" id="sourceForm" autocomplete="off">
+        <div class="source__row">
+          <label class="u-sr-only" for="sourceInput">Link or text to read</label>
+          <textarea
+            class="source__input"
+            id="sourceInput"
+            rows="1"
+            spellcheck="false"
+            enterkeyhint="go"
+            placeholder="Paste a link, or the text itself"></textarea>
+          <button type="submit" class="btn btn--primary source__submit" id="loadBtn">
+            <span id="loadBtnLabel">Read</span>
+          </button>
+          <button type="button" class="btn source__cancel" id="cancelBtn" hidden>Cancel</button>
+        </div>
+        <div class="source__foot">
+          <p class="error" id="errorMsg" role="alert"></p>
+          <!-- The settings are stored and carry over, so they are worth seeing
+               before you commit to a 6,000-word document rather than after. -->
+          <p class="readout data" id="idleReadout"></p>
+        </div>
+      </form>
+    </div>
 
     <section class="library" id="libraryPanel" aria-labelledby="libraryHeading">
       <h2 class="eyebrow" id="libraryHeading">Continue reading</h2>
       <ul class="library__list" id="libraryList"></ul>
-      <p class="library__empty" id="libraryEmpty">Nothing in progress yet. Anything you start
-        shows up here with the section you reached.</p>
+      <p class="library__empty" id="libraryEmpty">Nothing in progress yet. Start something and it
+        waits here, at the section you reached.</p>
     </section>
 
     <footer class="idle-footer">
-      <span>Read the page you are on:</span>
       <a class="bookmarklet" id="bookmarklet" href="#" draggable="true">Read this page</a>
-      <span>— drag it to your bookmarks bar.</span>
+      <span>Drag that to your bookmarks bar to read whatever you are on.</span>
     </footer>
 
     <!-- Below the fold. Real prose, because a single-page app is otherwise
          almost entirely unindexable — and because these are the questions
          people actually arrive with. -->
-    <section class="about" aria-labelledby="aboutHeading">
+    <section class="about rule-lit-before" aria-labelledby="aboutHeading">
       <h2 id="aboutHeading">What this is</h2>
       <p>RSVP Reader is a free speed-reading tool. Paste the link to an article and it
         fetches the text, strips the navigation and ads, and presents it one flash at a
@@ -277,14 +282,19 @@
   <!-- ══ READ AS TEXT — the accessible rendering of the document ═══════ -->
   <section class="textview" id="textView" aria-labelledby="textViewTitle" hidden>
     <div class="textview__inner">
-      <button type="button" class="btn" id="textViewClose">Back to the reader</button>
-      <h2 id="textViewTitle" class="finished__title"></h2>
+      <h2 id="textViewTitle" class="textview__title"></h2>
       <div class="textview__body" id="textViewBody"></div>
     </div>
 
-    <!-- Follow-along control. Opens paused; the highlight tracks the same
-         words-per-flash grouping the flash reader uses. -->
+    <!-- The only controls in text mode, and they stay put: the way out used to
+         be a button at the top of a scroll container that the view immediately
+         scrolled away from. Follow-along opens paused; the highlight tracks the
+         same words-per-flash grouping the flash reader uses. -->
     <div class="textbar" id="textBar">
+      <button type="button" class="btn btn--quiet textbar__back" id="textViewClose">
+        <span aria-hidden="true">←</span> Reader
+      </button>
+      <span class="textbar__sep" aria-hidden="true"></span>
       <button type="button" class="btn btn--primary btn--round" id="textPlayBtn" aria-label="Start following along">
         <span aria-hidden="true" id="textPlayGlyph">▶</span>
       </button>
@@ -295,22 +305,24 @@
 
   <!-- ══ FINISHED ═════════════════════════════════════════════════════ -->
   <section class="view-finished" id="finishedView" aria-labelledby="finTitle" hidden>
+    <!-- What you want on finishing a 6,000-word spec is the spine and a way
+         back in — not three trophy numbers. The run is a one-line readout, the
+         way an instrument reports; the recap is the subject of the screen. -->
+    <p class="eyebrow finished__eyebrow">Finished</p>
     <h2 class="finished__title" id="finTitle"></h2>
 
-    <div class="stats">
-      <div class="stat">
-        <span class="stat__value" id="finElapsed">0:00</span>
-        <span class="eyebrow">Elapsed</span>
-      </div>
-      <div class="stat">
-        <span class="stat__value" id="finWpm">0</span>
-        <span class="eyebrow">Effective wpm</span>
-      </div>
-      <div class="stat">
-        <span class="stat__value" id="finWords">0</span>
-        <span class="eyebrow">Words</span>
-      </div>
+    <p class="stats data">
+      <span class="stat"><span class="stat__value" id="finElapsed">0:00</span> elapsed</span>
+      <span class="stat"><span class="stat__value" id="finWpm">0</span> wpm</span>
+      <span class="stat"><span class="stat__value" id="finWords">0</span> words</span>
+    </p>
+
+    <div class="finished__actions">
+      <button type="button" class="btn btn--primary" id="readAgainBtn">Read again at 400 wpm</button>
+      <button type="button" class="btn" id="finLibraryBtn">Library</button>
     </div>
+
+    <hr class="rule-lit" />
 
     <section class="recap" aria-labelledby="recapHeading">
       <h3 class="eyebrow" id="recapHeading">The spine — first sentence of each section</h3>
@@ -321,11 +333,6 @@
       <h3 class="eyebrow" id="skippedHeading">Skipped</h3>
       <p class="skipped__list" id="finSkipped"></p>
     </section>
-
-    <div class="finished__actions">
-      <button type="button" class="btn btn--primary" id="readAgainBtn">Read again at 400 wpm</button>
-      <button type="button" class="btn" id="finLibraryBtn">Library</button>
-    </div>
   </section>
 
 </main>

@@ -4,11 +4,13 @@
    never moves. See DESIGN.md.
 
    Cascade order in this file (do not reorder):
-     1. tokens          5. idle view
-     2. reset/base      6. reader: stage, gate, anchor
-     3. utilities       7. reader: chrome, transport, rail
-     4. app shell       8. peek / text view / finished
-                        9. responsive  10. reduced motion
+     1. tokens          5. idle view          9. responsive
+     2. reset/base      6. reader: stage      10. reduced motion
+     3. utilities       7. reader: chrome     11. session controls
+     4. app shell       8. peek / text / finished
+
+   11 is last on purpose: the session control is fixed above every view, and
+   the corner it claims is reserved by --session-gutter (§1), which §7 reads.
    ========================================================================= */
 
 /* 1. TOKENS ============================================================== */
@@ -78,6 +80,16 @@
   --anchor: 38%;
   --mask-fade: 2.5rem;
   --tap: 44px;
+
+  /* The session control is fixed over everything, so the corner it occupies
+     has to be reserved by whatever else wants that corner. That reservation
+     was a bare number in .chrome__top with no relation to the number the
+     control was sized from — which is how the disc came to sit exactly on the
+     Library button and swallow every click on it. One token now, the way
+     --anchor is one token: change the disc and the gutter follows. */
+  --session-size: 36px;
+  --session-inset-x: var(--s5);
+  --session-gutter: calc(var(--session-inset-x) + var(--session-size) + var(--s2));
 
   color-scheme: light dark;
 }
@@ -243,6 +255,30 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 
 .prose-face { font-family: var(--face-prose); }
 
+/* THE LIT RULE — the horizontal counterpart of the two gate marks, and the
+   only divider used anywhere in the app. It is brightest at --anchor and fades
+   to nothing at both ends, so every rule in the interface is off-centre in
+   exactly the way the reading surface is. Flat hairlines across a full width
+   were doing the opposite: dividing the page into equal, unrelated bands. */
+.rule-lit,
+.rule-lit-before::before {
+  height: 1px;
+  border: 0;
+  margin: 0;
+  background: linear-gradient(to right,
+    transparent 0,
+    var(--rule) calc(var(--anchor) * 0.45),
+    var(--gate) var(--anchor),
+    var(--rule) calc(var(--anchor) + (100% - var(--anchor)) * 0.5),
+    transparent 100%);
+}
+.rule-lit-before { position: relative; }
+.rule-lit-before::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+}
+
 [hidden] { display: none !important; }
 
 
@@ -299,13 +335,16 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
 }
 
 /* topbar ----------------------------------------------------------------- */
+/* No band, no border. The wordmark is a mark, not a masthead; a full-width
+   rule under it cut the page into two unrelated halves before the reader had
+   read a word. */
 .topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--s4);
-  padding: var(--s4) var(--s5);
-  border-bottom: 1px solid var(--rule);
+  padding: var(--s5) var(--s5) 0;
+  max-width: 46rem;
+  margin-inline: auto;
 }
 body[data-state="reading"] .topbar,
 body[data-state="paused"] .topbar,
@@ -325,36 +364,60 @@ body[data-state="finished"] .topbar { display: none; }
 
 /* 5. IDLE VIEW =========================================================== */
 
+/* The gaps are deliberately unequal. Everything used to sit in one column at
+   one rhythm, so the field you came to use had exactly the weight of the
+   bookmarklet footer. Now: console and library are one working block, close
+   together; the prose below is a separate document, pushed well clear. */
 .view-idle {
   max-width: 46rem;
   margin: 0 auto;
-  padding: var(--s6) var(--s5) var(--s8);
+  padding: var(--s5) var(--s5) var(--s8);
   display: flex;
   flex-direction: column;
-  gap: var(--s7);
+  gap: var(--s6);
 }
 
-/* hero: the product demonstrating itself at the real anchor */
-.hero {
+/* the instrument at rest: gate, the line that explains it, the one field */
+.console {
   display: flex;
   flex-direction: column;
   gap: var(--s4);
 }
+
+/* hero: the product demonstrating itself at the real anchor */
 .hero__stage {
   position: relative;
   height: 8.5rem;
-  border-bottom: 1px solid var(--rule);
 }
 .hero__line {
   font-family: var(--face-prose);
   font-size: var(--t-lg);
   line-height: 1.5;
-  color: var(--ink-soft);
-  max-width: 34em;
+  color: var(--ink);
+  max-width: 32em;
+  text-wrap: pretty;
 }
 
 /* one field, takes a link or the text itself */
-.source { display: flex; flex-direction: column; gap: var(--s3); }
+.source { display: flex; flex-direction: column; gap: var(--s2); }
+
+/* Error on the left, current settings on the right. Both are one line of
+   status about the thing directly above them, so they share a row. */
+.source__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+  min-height: 1.25rem;
+}
+.readout {
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  white-space: nowrap;
+  margin-left: auto;
+}
+.readout:empty { display: none; }
 
 .source__row {
   display: flex;
@@ -396,63 +459,75 @@ body[data-state="finished"] .topbar { display: none; }
   100% { transform: translateX(250%); }
 }
 
+/* The messages name a URL often enough that an unbreakable one has to be
+   allowed to break, or it pushes the whole column sideways at 360px. */
 .error {
+  flex: 1 1 20ch;
+  min-width: 0;
   color: var(--danger);
   font-size: var(--t-sm);
   max-width: 60ch;
+  overflow-wrap: anywhere;
 }
 .error:empty { display: none; }
 
 /* library ---------------------------------------------------------------- */
-.library { display: flex; flex-direction: column; gap: var(--s3); }
+/* Rows, not cards. A card is a thing to look at; this is a list of positions
+   in documents you are part-way through, and the only questions it answers are
+   "which one" and "how far". Fat bordered panels made three of those cost a
+   whole screen and gave a half-read spec the visual weight of a feature. */
+.library { display: flex; flex-direction: column; gap: var(--s2); }
 
 .library__list {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--s3);
+  display: flex;
+  flex-direction: column;
 }
 
 .lib-row {
   position: relative;
   display: flex;
   align-items: stretch;
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--r3);
-  overflow: hidden;
-  transition: border-color var(--d-fast) var(--ease);
+  border-radius: var(--r1);
+  transition: background-color var(--d-fast) var(--ease);
 }
-.lib-row:hover { border-color: var(--accent); }
+.lib-row + .lib-row { box-shadow: 0 -1px 0 var(--rule); }
+.lib-row:hover { background: var(--panel); }
 
 .lib-open {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s1);
-  padding: var(--s4);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s4);
+  min-height: var(--tap);
+  padding: var(--s3) var(--s2);
   background: none;
   border: 0;
   text-align: left;
   cursor: pointer;
 }
 .lib-title {
+  flex: 1 1 14rem;
   font-family: var(--face-prose);
-  font-size: var(--t-lg);
-  line-height: 1.25;
+  font-size: var(--t-md);
+  line-height: 1.3;
   color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* The progress reading is the reason the row exists, so it is set as data and
+   sits on its own edge of the row rather than trailing the title as a caption. */
 .lib-meta {
+  flex: 0 0 auto;
   font-family: var(--face-data);
   font-variant-numeric: tabular-nums;
   font-size: var(--t-xs);
   color: var(--ink-soft);
 }
+.lib-row:hover .lib-meta { color: var(--ink); }
 
 .lib-forget {
   flex: 0 0 auto;
@@ -460,16 +535,25 @@ body[data-state="finished"] .topbar { display: none; }
   align-self: stretch;
   background: none;
   border: 0;
-  border-left: 1px solid var(--rule);
+  border-radius: var(--r1);
   color: var(--ink-soft);
   cursor: pointer;
-  opacity: 0;
+  /* Fading it to nothing until :hover meant it did not exist at all on a
+     touch screen, which has no hover to give. It is quiet by default and
+     resolves on hover or focus — visible everywhere, loud nowhere. */
+  opacity: 0.4;
   transition: opacity var(--d-fast) var(--ease), color var(--d-fast) var(--ease);
+}
+@media (hover: hover) {
+  .lib-forget { opacity: 0; }
 }
 .lib-row:hover .lib-forget,
 .lib-forget:focus-visible { opacity: 1; }
-.lib-forget:hover { color: var(--danger); }
+.lib-forget:hover { color: var(--danger); opacity: 1; }
 
+/* An empty screen is an invitation, not an apology — and it does not need a
+   heading announcing a list that is not there. */
+.library:has(.library__empty:not([hidden])) .eyebrow { display: none; }
 .library__empty {
   font-family: var(--face-prose);
   color: var(--ink-soft);
@@ -477,57 +561,64 @@ body[data-state="finished"] .topbar { display: none; }
 }
 
 .idle-footer {
-  border-top: 1px solid var(--rule);
-  padding-top: var(--s4);
   font-family: var(--face-data);
   font-size: var(--t-xs);
   color: var(--ink-soft);
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--s2);
+  gap: var(--s3);
 }
 .bookmarklet {
-  padding: var(--s1) var(--s2);
+  padding: var(--s1) var(--s3);
   border: 1px dashed var(--rule);
   border-radius: var(--r1);
   color: var(--accent);
   text-decoration: none;
   cursor: grab;
 }
+.bookmarklet:hover { border-color: var(--accent); }
 
-/* Below-the-fold prose. Set in the body serif — this is the one part of the
-   idle view that is genuinely read rather than operated, so it gets the
-   reading face, a real measure, and no instrument styling. */
+/* Below the fold: not "app chrome with words in it" but a document, set the
+   way the reader itself sets a document. It was --ink-soft throughout — nine
+   hundred words of the page's only real prose in the secondary colour, which
+   is what --ink-soft is for meta, not for body. */
 .about {
-  border-top: 1px solid var(--rule);
-  padding-top: var(--s6);
-  margin-top: var(--s5);
+  position: relative;
+  padding-top: var(--s7);
+  margin-top: var(--s6);
   max-width: 34em;
   font-family: var(--face-prose);
   font-size: var(--t-md);
   line-height: 1.65;
-  color: var(--ink-soft);
+  color: var(--ink);
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s4);
 }
 .about h2 {
-  font-family: var(--face-flash);
+  font-family: var(--face-prose);
   font-size: var(--t-xl);
+  font-weight: 600;
   line-height: 1.2;
   color: var(--ink);
   text-wrap: balance;
 }
+/* Subheads are the utility face: they label sections of a document the way the
+   readouts label the instrument, and they stay clearly a rung below the serif
+   body they introduce rather than competing with it at the same size. */
 .about h3 {
-  font-family: var(--face-flash);
-  font-size: var(--t-md);
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
   font-weight: 600;
-  color: var(--ink);
-  margin-top: var(--s4);
-  text-wrap: balance;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-top: var(--s5);
+  padding-top: var(--s1);
 }
-.about strong { color: var(--ink); font-weight: 600; }
+.about p { max-width: 34em; }
+.about strong { font-weight: 600; }
 .about em { font-style: italic; }
 
 
@@ -559,8 +650,12 @@ body[data-state="finished"] .topbar { display: none; }
   height: 8.5rem;
   cursor: default;
 }
-/* the demo runs once, for a reader who has never used this before */
-body:not(.first-run) .hero__stage { display: none; }
+/* The gate stays on screen for everyone. It used to be display:none for anyone
+   who had read anything before — so the daily user, the only user there is,
+   never saw the hero at all and the home screen opened on a grey sentence and
+   a text box. It animates once, for a first-time reader; after that it holds
+   the sample frame that ships in the markup, which is the same thing reduced
+   motion has always been specified to show. */
 
 /* cursor disappears once the chrome has gone */
 body[data-state="reading"]:not(.chrome-on) .stage { cursor: none; }
@@ -684,12 +779,15 @@ body[data-state="reading"]:not(.chrome-on) .stage { cursor: none; }
 
 /* 7. READER — CHROME, TRANSPORT, RAIL ==================================== */
 
+/* The padding moved off .chrome and on to its rows: the bottom cluster is the
+   instrument's panel and its edge has to run full bleed, which it cannot do
+   from inside a padded box. */
 .chrome {
   position: absolute;
   inset: 0;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  padding: var(--s4) var(--s5) calc(var(--s5) + 10px);
+  padding: 0;
   pointer-events: none;
   opacity: 1;
 }
@@ -713,6 +811,10 @@ body[data-state="reading"]:not(.chrome-on) .chrome > * { pointer-events: none; }
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s4);
+  /* The exits are right-aligned and the session control is fixed over this
+     corner, so the corner is reserved from the control's own token. Without
+     this the disc lands on #libraryBtn and eats every click on it. */
+  padding: var(--s4) var(--session-gutter) var(--s4) var(--s5);
 }
 .doc { min-width: 0; display: flex; flex-direction: column; gap: var(--s1); }
 .doc__title {
@@ -733,14 +835,19 @@ body[data-state="reading"]:not(.chrome-on) .chrome > * { pointer-events: none; }
 }
 .chrome__exits { display: flex; gap: var(--s2); flex: 0 0 auto; }
 
-/* middle: the current sentence, under the flash ------------------------- */
+/* middle: the current sentence -------------------------------------------
+   It used to be centred in this row and then pushed down by a flat 9rem, so
+   its distance from the flash changed with viewport height and with whether
+   the keyhint was showing — on a short phone it landed in the transport. It
+   now docks to the top of the panel, which is a fixed relation that cannot
+   collide, and floats up under the flash only where there is height for it. */
 .chrome__mid {
   grid-row: 2;
-  align-self: center;
+  align-self: end;
   justify-self: center;
   width: 100%;
   max-width: 34em;
-  margin-top: 9rem;
+  padding: 0 var(--s5) var(--s4);
   text-align: center;
   font-size: var(--t-sm);
   line-height: 1.5;
@@ -752,13 +859,47 @@ body[data-state="reading"]:not(.chrome-on) .chrome > * { pointer-events: none; }
 }
 body[data-state="reading"] .chrome__mid { visibility: hidden; }
 
-/* bottom cluster --------------------------------------------------------- */
+/* Tall viewports: sit it directly under the aperture, offset from the same
+   50% and the same --t-flash the bottom hairline is drawn from, so the gap
+   scales with the flash instead of being a number that is right at one size. */
+@media (min-height: 800px) {
+  .chrome__mid {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    align-self: start;
+    padding-bottom: 0;
+    transform: translate(-50%, calc(var(--t-flash) * 0.92 + 10px + var(--s5)));
+  }
+}
+
+/* bottom cluster: the instrument's panel ----------------------------------
+   No fill and no box — the reading field must not grow edges — but a single
+   lit rule that is brightest at the anchor column, so when the panel returns
+   it returns as one object with a top edge, not as four loose rows of
+   furniture floating on paper. */
 .chrome__bottom {
   grid-row: 3;
+  position: relative;
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--s4);
   justify-items: center;
+  /* clears the rail's 44px hit area, which is fixed above this and was
+     swallowing clicks on the bottom edge of the controls */
+  padding: var(--s5) var(--s5) calc(var(--tap) + var(--s2));
+}
+.chrome__bottom::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 1px;
+  background: linear-gradient(to right,
+    transparent 0,
+    var(--rule) calc(var(--anchor) * 0.45),
+    var(--gate) var(--anchor),
+    var(--rule) calc(var(--anchor) + (100% - var(--anchor)) * 0.5),
+    transparent 100%);
 }
 
 .controls {
@@ -799,13 +940,16 @@ body[data-state="reading"] .chrome__mid { visibility: hidden; }
   border: 1px solid var(--rule);
   border-radius: var(--r-pill);
 }
+/* The −/+ were set two steps larger than the number they change, so the
+   controls shouted and the reading — the only thing here carrying information
+   — whispered. Reversed: the value is the loudest thing in the control. */
 .stepper__btn {
   min-height: var(--tap);
   background: none;
   border: 0;
   border-radius: var(--r-pill);
   color: var(--ink-soft);
-  font-size: var(--t-lg);
+  font-size: var(--t-md);
   cursor: pointer;
   transition: color var(--d-fast) var(--ease);
 }
@@ -814,11 +958,12 @@ body[data-state="reading"] .chrome__mid { visibility: hidden; }
 .stepper__value {
   font-family: var(--face-data);
   font-variant-numeric: tabular-nums;
-  font-size: var(--t-sm);
+  font-size: var(--t-md);
+  color: var(--ink);
   text-align: center;
   white-space: nowrap;
 }
-.stepper__unit { color: var(--ink-soft); }
+.stepper__unit { color: var(--ink-soft); font-size: var(--t-xs); }
 
 .chrome__minor {
   display: flex;
@@ -828,15 +973,24 @@ body[data-state="reading"] .chrome__mid { visibility: hidden; }
   flex-wrap: wrap;
 }
 
+/* Three columns of 1fr / auto / 1fr, with the transport claiming 26rem of the
+   middle, leave each side column about 210px on a 900px laptop — and
+   "§4 · Rationale" plus "12% · ~19 min left" is wider than that. It wraps to
+   two right-aligned lines rather than overflowing into the steppers. */
 .position {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--s3);
+  justify-content: flex-end;
+  gap: 0 var(--s3);
+  min-width: 0;
+  text-align: right;
   font-family: var(--face-data);
   font-variant-numeric: tabular-nums;
   font-size: var(--t-xs);
   color: var(--ink-soft);
 }
+.position > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .keyhint {
   font-family: var(--face-data);
@@ -948,14 +1102,25 @@ body.text-mode { overflow: hidden; }
   background-color: var(--paper);
   background-image: var(--paper-image);
   overflow-y: auto;
-  padding: var(--s6) var(--s5) var(--s8);
+  /* Top clears the session disc, bottom clears the fixed bar — both are fixed
+     over this scroll container, so the prose has to start and end inside them. */
+  padding: calc(var(--s7) + var(--s2)) var(--s5) calc(var(--s8) + var(--s7));
 }
 .textview__inner {
   max-width: 34em;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--s4);
+  gap: var(--s5);
+}
+/* The document's own title, set as the document — the recap screen's title
+   style was being borrowed here and it is a different kind of thing. */
+.textview__title {
+  font-family: var(--face-prose);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 .textview__body {
   font-family: var(--face-prose);
@@ -1021,7 +1186,15 @@ body.text-mode { overflow: hidden; }
 .textview__body { position: relative; }
 .textview__body > *:not(.tw-marker) { position: relative; z-index: 1; }
 
-/* Bottom bar: the only transport in text mode. */
+/* Bottom bar: every control text mode has, and the only one that stays put.
+   The way out used to be a button at the top of this scroll container, which
+   the view scrolls away from the instant it opens — so the exit was reliably
+   off screen at the moment you needed it.
+
+   The drop shadow is gone with it. It was the only shadow in the app: on paper
+   it read as a floating widget from a different product, and on the dark
+   ground it was invisible anyway. A hairline and a panel fill do the same job
+   in the instrument's own language. */
 .textbar {
   position: fixed;
   left: 50%;
@@ -1035,8 +1208,22 @@ body.text-mode { overflow: hidden; }
   background: var(--panel);
   border: 1px solid var(--rule);
   border-radius: var(--r-pill);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.14);
   max-width: calc(100vw - 2 * var(--s4));
+}
+.textbar__back {
+  flex: 0 0 auto;
+  min-height: var(--tap);
+  padding-inline: var(--s3);
+  border-radius: var(--r-pill);
+  font-size: var(--t-sm);
+  gap: var(--s1);
+}
+.textbar__sep {
+  flex: 0 0 auto;
+  width: 1px;
+  align-self: stretch;
+  margin-block: var(--s1);
+  background: var(--rule);
 }
 .textbar__label {
   font-size: var(--t-sm);
@@ -1050,8 +1237,11 @@ body.text-mode { overflow: hidden; }
   color: var(--ink-soft);
   white-space: nowrap;
 }
-@media (max-width: 30rem) {
-  .textbar__pos { display: none; }
+/* Narrow: the word count survives and the prose label goes. "Following at 350
+   wpm" is reassurance; "1,240 / 6,120" is the answer to where am I. */
+@media (max-width: 32rem) {
+  .textbar { gap: var(--s2); padding-right: var(--s3); }
+  .textbar__label { display: none; }
 }
 .textview__body pre {
   font-family: var(--face-data);
@@ -1063,63 +1253,73 @@ body.text-mode { overflow: hidden; }
   overflow-x: auto;
 }
 
-/* finished --------------------------------------------------------------- */
+/* finished ----------------------------------------------------------------
+   Three hero numbers over three uppercase labels is the stock ending screen,
+   and it answers a question nobody has after finishing a specification. The
+   run is one line of readout now — the instrument reporting — the actions sit
+   where the eye lands rather than at the foot of a scroll, and the recap,
+   which is the only part of this screen with a use, is the subject. */
 .view-finished {
-  max-width: 40rem;
+  max-width: 38rem;
   margin: 0 auto;
   padding: var(--s7) var(--s5) var(--s8);
   display: flex;
   flex-direction: column;
-  gap: var(--s6);
+  gap: var(--s4);
 }
+
+.finished__eyebrow { margin-bottom: calc(var(--s2) * -1); }
 
 .finished__title {
   font-family: var(--face-prose);
   font-size: var(--t-xxl);
+  font-weight: 600;
   line-height: 1.15;
   text-wrap: balance;
 }
 
 .stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--s4);
-  padding-block: var(--s5);
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-}
-.stat { display: flex; flex-direction: column; gap: var(--s1); }
-.stat__value {
-  font-family: var(--face-data);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--t-xl);
-  line-height: 1;
-}
-
-.recap { display: flex; flex-direction: column; gap: var(--s4); }
-.recap__list { display: flex; flex-direction: column; gap: var(--s4); }
-.recap__section { display: flex; flex-direction: column; gap: var(--s1); }
-.recap__heading {
-  font-family: var(--face-prose);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
   font-size: var(--t-sm);
-  font-weight: 700;
+  color: var(--ink-soft);
+}
+.stat { white-space: nowrap; }
+.stat__value { color: var(--ink); }
+
+.view-finished .rule-lit { margin-block: var(--s3); }
+
+.recap { display: flex; flex-direction: column; gap: var(--s5); }
+.recap__list { display: flex; flex-direction: column; gap: var(--s5); }
+.recap__section { display: flex; flex-direction: column; gap: var(--s2); }
+/* The section title labels the sentence under it, so it is set in the utility
+   face like every other label here; the extracted sentence is verbatim from
+   the document, so it gets the reading face and full-strength ink. Those were
+   the wrong way round — the label was serif and bold, the content was grey. */
+.recap__heading {
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 .recap__line {
   font-family: var(--face-prose);
-  font-size: var(--t-md);
-  line-height: 1.6;
-  color: var(--ink-soft);
-  max-width: 60ch;
+  font-size: var(--t-lg);
+  line-height: 1.55;
+  color: var(--ink);
+  max-width: 44ch;
+  text-wrap: pretty;
 }
 
+/* A list of what was passed over is a footnote, not a panel. */
 .skipped {
   display: flex;
   flex-direction: column;
   gap: var(--s2);
-  padding: var(--s4);
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--r2);
+  margin-top: var(--s4);
 }
 .skipped__list {
   font-family: var(--face-data);
@@ -1135,6 +1335,7 @@ body.text-mode { overflow: hidden; }
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s3);
+  margin-top: var(--s2);
 }
 
 
@@ -1143,19 +1344,13 @@ body.text-mode { overflow: hidden; }
 @media (min-width: 560px) {
   .source__row { flex-direction: row; align-items: flex-start; }
   .source__submit { width: auto; flex: 0 0 auto; min-width: 7rem; }
-  .chrome__mid { margin-top: 10rem; }
-}
-
-@media (min-width: 640px) {
-  .library__list { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 }
 
 @media (min-width: 720px) {
-  .view-idle { padding-top: var(--s7); }
   .hero__stage.stage { height: 10rem; }
   .doc__title { max-width: 44ch; }
   .chrome__bottom {
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: end;
     justify-items: center;
   }
@@ -1166,16 +1361,41 @@ body.text-mode { overflow: hidden; }
 
 @media (max-width: 559px) {
   .steppers { grid-template-columns: 1fr; }
-  .chrome { padding-inline: var(--s4); }
-  .view-idle { gap: var(--s6); }
-  .stats { grid-template-columns: 1fr; gap: var(--s3); }
-  .stat { flex-direction: row; align-items: baseline; gap: var(--s3); }
+  /* The steppers stack here, so the panel grows by 56px at exactly the width
+     where there is least room above it — on a 640px-tall phone the panel's top
+     edge crossed the flash. The minor buttons and the position readout share a
+     row instead of taking one each, which is what DESIGN.md §4.4 asks for and
+     buys back more than the steppers cost. */
+  .chrome__bottom {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "minor position"
+      "controls controls";
+    padding-top: var(--s3);
+    gap: var(--s3);
+  }
+  .chrome__minor { grid-area: minor; justify-self: start; }
+  .position { grid-area: position; justify-self: end; align-self: center; }
+  .controls { grid-area: controls; }
+  /* only the left changes — the right is the shared session gutter */
+  .chrome__top { padding-left: var(--s4); }
+  .chrome__bottom { padding-inline: var(--s4); }
+  .chrome__mid { padding-inline: var(--s4); }
+  .view-idle { gap: var(--s5); padding-inline: var(--s4); }
+  .topbar { padding-inline: var(--s4); }
+  /* the library title takes the row and the reading drops below it */
+  .lib-title { flex: 1 1 100%; }
 }
 
-/* very short viewports: the sentence line is the first thing to go */
-@media (max-height: 520px) {
-  .chrome__mid { display: none; }
+/* Short viewports. The flash sits at 50% of the viewport and cannot move, so
+   everything below it has to fit into the bottom half or give way. The panel
+   tightens first; then the sentence line goes, which is the declared order —
+   it is the cheap version of peek, and peek itself (↓, or a long press) is
+   still there and is the real feature. */
+@media (max-height: 700px) {
+  .chrome__bottom { padding-top: var(--s3); gap: var(--s3); }
   .keyhint { display: none; }
+  .chrome__mid { display: none; }
 }
 
 
@@ -1217,26 +1437,41 @@ body.text-mode { overflow: hidden; }
 .session {
   position: fixed;
   top: var(--s4);
-  right: var(--s5);
+  right: var(--session-inset-x);
   z-index: 40;
   display: flex;
   gap: var(--s2);
+  transition: opacity var(--d-med) var(--ease);
 }
 
-/* The reading surface is meant to be bare, so the control recedes while the
-   words are moving — but it never stops being clickable, which is the whole
-   point of moving it out here. */
-body[data-state="reading"]:not(.chrome-on) .session { opacity: 0.28; }
-.session:hover,
-.session:focus-within { opacity: 1 !important; }
-.session { transition: opacity var(--d-med) var(--ease); }
+/* While the words are moving the control recedes to 0.28 — and it used to stay
+   clickable at that opacity, sitting above the full-screen stage button whose
+   whole job is tap-to-pause. On touch there is no hover to bring it back, so a
+   reader tapping the top-right corner to pause was aiming at something they
+   could barely see and flipping the entire app between light and dark instead.
+   Dimmed and inert are now the same state: the tap falls through to the stage
+   and pauses, which is what was being asked for. Nothing is lost — any pointer
+   move or touch restores the chrome (app.js binds pointermove/touchstart), so
+   the control is solid and clickable in the same place one gesture later, and
+   it is fully live in every other state including reading-with-chrome. */
+body[data-state="reading"]:not(.chrome-on) .session {
+  opacity: 0.28;
+  pointer-events: none;
+}
+/* Keyboard focus is not pointer hit-testing, so Tab still reaches the control
+   through the inert state and restores it. There is deliberately no :hover
+   escape: an element with pointer-events:none cannot be hovered, and a rule
+   that can never match is worse than no rule — the pointermove that would have
+   triggered it has already brought the whole chrome back anyway. */
+.session:focus-within { opacity: 1 !important; pointer-events: auto !important; }
 
 /* The control is the two grounds you can read on, with the pivot on the seam.
    The halves are fixed colours, not tokens: it is a preview of both options,
    so it must not repaint itself into whichever one you are already using. */
 .ground {
-  width: 36px;
-  height: 36px;
+  position: relative;
+  width: var(--session-size);
+  height: var(--session-size);
   padding: 0;
   display: grid;
   place-items: center;
@@ -1246,6 +1481,17 @@ body[data-state="reading"]:not(.chrome-on) .session { opacity: 0.28; }
   cursor: pointer;
   transition: border-color var(--d-fast) var(--ease),
               transform var(--d-fast) var(--ease);
+}
+/* The visible pill stays --session-size — it is meant to recede — but the thing
+   you can hit is the required --tap. A control this small, in a screen corner,
+   is exactly the one that needs the slack. Derived from both tokens so it stays
+   at 44px if either changes, rather than being a -4px that silently stops
+   adding up. */
+.ground::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--tap) - var(--session-size)) / -2);
+  border-radius: inherit;
 }
 .ground:hover { border-color: var(--accent); }
 .ground:active { transform: scale(0.94); }
@@ -1277,6 +1523,10 @@ body[data-state="reading"]:not(.chrome-on) .session { opacity: 0.28; }
   .ground__disc, .session { transition: none; }
 }
 
+/* Narrow: the control tucks closer to the edge. Overriding the token rather
+   than the rule means the gutter every other cluster reserves shrinks with it,
+   instead of the two drifting apart — which is the bug this section caused. */
 @media (max-width: 30rem) {
-  .session { top: var(--s3); right: var(--s4); }
+  :root { --session-inset-x: var(--s4); }
+  .session { top: var(--s3); }
 }
