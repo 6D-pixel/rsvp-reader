@@ -488,3 +488,103 @@ See the returned inventory. Two invariants the implementer must not break:
    two places.
 2. `--signal` appears on `.pivot` and on `.peek-current`. If it shows up anywhere else in the
    reading surface, the direction is broken.
+
+---
+
+## 9. `/wordglide` — the companion extension's page
+
+Added after v2 shipped. `public/wordglide.html` is a second document served by the same stylesheet
+and the same session control. It is **not** a seventh state: no `data-state` transitions, no router,
+no engine. `body` carries `data-state="idle"` only so the shared base rules pick the full `--paper`
+ground rather than the reading dim.
+
+### 9.1 What the page has to argue
+
+Two products on one site is a liability unless the difference is stated in one breath. The whole
+page is built around one sentence:
+
+> RSVP Reader lifts the article **out** of its page and holds it at a column that never moves.
+> WordGlide leaves the page alone and moves a guide **through** it.
+
+Everything else follows from that inversion — including the design decisions below, each of which
+is deliberately the opposite of the corresponding one on the reader.
+
+| | Reader | `/wordglide` |
+|---|---|---|
+| Hero | the gate, centred on `--anchor`, sans, one flash at a time | a paragraph, left-aligned at the margin, serif, all of it visible at once |
+| What moves in the hero | the words | the guide |
+| Reading face | `--face-flash` (sans is the display face) | `--face-prose` — because the thing being demonstrated *is* page prose |
+| Signal | `--signal`, amber, one glyph | `--glide`, green, one guide |
+
+### 9.2 `--glide`
+
+The extension's real guide colour, not a re-tint of it: `#386c46` on light grounds and `#B7F58B` on
+dark, which is exactly what `wordglide/src/theme.ts` picks when it composites the surface behind the
+text. 5.2:1 and 14.8:1 against `--paper`. Declared in all four theme blocks like every other token,
+so the in-page toggle wins in both directions.
+
+`--glide-fill` (`#edc96155`) is the highlight wash and is deliberately **not** theme-aware, because
+the extension does not make it theme-aware either — `guide.ts` paints `.fragment` that exact value
+on every ground. It is copied literally rather than harmonised, on the principle that a demo which
+prettifies the product is lying about it.
+
+**The rule §8.2 states is unchanged and now enforced.** `--signal` still means "the anchor, and
+nothing else": it must not appear on this page at all, and `test/wordglide.mjs` asserts that §12 of
+the stylesheet contains no `var(--signal)`. `--glide` is likewise confined to `/wordglide` and must
+never appear on a reading surface. Two signals on one site is survivable only while each one stays
+where it belongs.
+
+### 9.3 The demonstration
+
+`.glide__page` holds two paragraphs of real, selectable, screen-reader-readable prose. Each word is
+a bare `<span class="gw">`; the whitespace between spans is ordinary text, so the paragraph copies,
+reflows and reads exactly as written and degrades to plain prose with scripting off.
+
+The guide is drawn in `#glideLayer`, an `inset: 0` overlay **above** the prose (`z-index: 2`) and
+`pointer-events: none` throughout — the same relationship the extension's shadow-root overlay has to
+the article it is reading. **The demo must never write into the prose.** That is the product claim
+the page is making, so a demo that restyled its own words would be arguing against itself;
+`test/wordglide.mjs` snapshots the paragraphs and fails on any change, and on any `class` or `style`
+appearing on a `.gw`.
+
+Timing and geometry are the extension's, taken from its source rather than eyeballed:
+
+| | Value | From |
+|---|---|---|
+| Base | `60000 / wpm`, default 250, range 60–1000 | `core.ts` `durationFor`, `sanitizeSettings` |
+| Clause `, ; :` | ×1.25 | `core.ts` |
+| Sentence `. ! ?` | ×1.5, abbreviations excluded | `core.ts` |
+| Paragraph end | ×1.8 | `core.ts` |
+| Cursor sweep | linear across the whole word, leading edge → next word's leading edge | `guide.ts` `sweep` |
+| Line return | no travel, and a 120 ms settle held before the guide moves on | `ARCHITECTURE.md` |
+| Box travel | `min(130ms, duration × 0.3)`, `cubic-bezier(.22,.7,.24,1)`, 0 across a line | `guide.ts` `move` |
+| Hand anchor | `x .394`, `y (1.94 − stroke × .485) / 32`, tip 1px under the text | `guide.ts` `sweep` |
+| Fragment box | `+2px` each side, `+1px` above | `guide.ts` `move` |
+
+The cursor carries no CSS transition: the sweep is driven frame by frame off the reading clock, the
+way `guide.ts` drives it. A transition there would be a second, slower clock fighting the first.
+
+### 9.4 Motion, and when it does not run
+
+The demo starts itself once, when it first scrolls into view, and never again. Leaving the viewport
+pauses it; returning does **not** resume it. The extension refuses to resume itself after an
+interruption on purpose, and a demo that contradicted that would be misrepresenting it. Hiding the
+tab pauses it too.
+
+Under `prefers-reduced-motion: reduce` it does not auto-run and does not interpolate: the guide
+renders on the opening word, the box transition is removed, and the controls — play, mode, speed,
+the arrow keys, click-a-word — all still work. Reduced motion means no unrequested animation, not no
+product.
+
+### 9.5 Accessibility
+
+- The prose is the content, not a decoration: it is never `aria-hidden`, unlike the reader's stage.
+  Only `#glideLayer` is.
+- `.glide__page` is `role="group"`, `tabindex="0"`, and labelled with its own keys. `space` and the
+  arrow keys are bound **on that element**, not on the document, so space still scrolls the page
+  everywhere else.
+- Mode is a real `radiogroup` of three `<input type="radio">`, styled as a segmented control. Three
+  buttons and a class would have been a lie about exclusivity.
+- `#glideStatus` is a plain readout, deliberately **not** a live region: it changes up to sixteen
+  times a second and would be unusable as one — the same reason `#stage` is never announced.
+- The mark before the `<h1>` is `aria-hidden`, so the accessible name is `WordGlide`.

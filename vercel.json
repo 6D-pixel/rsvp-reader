@@ -1,4 +1,5 @@
 {
+  "cleanUrls": true,
   "functions": {
     "api/extract.js": {
       "maxDuration": 10

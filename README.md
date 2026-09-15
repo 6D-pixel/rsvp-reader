@@ -64,15 +64,49 @@ fallback. Playback auto-pauses when the tab is hidden.
 
 ---
 
+## WordGlide — `/wordglide`
+
+The site hosts a second, smaller thing: a page for [WordGlide](https://github.com/6D-pixel/wordglide),
+a browser extension that solves the same problem from the opposite end.
+
+RSVP Reader takes the article **out** of its page and holds it at one column that never moves.
+WordGlide leaves the page completely alone and moves a guide — a cursor, a highlight or an
+outline — through the words where they already sit. One keeps your eye still and moves the words;
+the other keeps the words still and moves your eye. The page's job is to make that distinction
+obvious and then say which one you want:
+
+|  | RSVP Reader | WordGlide |
+|---|---|---|
+| Where you read | here | the page you are already on |
+| What moves | the words | your eye |
+| The page | extracted — nav, ads, images stripped | untouched |
+| Speed | 100–1000 wpm | 60–1000 wpm |
+| Best for | a long document you only want to read | a page you also need to *use* |
+
+It is a static document, not a second app: no state machine, no router, one small module for the
+theme control and the demonstration. The demonstration is the reader's hero turned inside out —
+same serif, same real words-per-minute clock, opposite motion — and it is driven by the
+extension's own numbers, read out of `wordglide/src/core.ts` and `src/guide.ts` rather than
+invented for the web page. If those ever drift, `public/js/wordglide.js` is the copy that is wrong.
+
+`--glide` is that page's signal colour and the only hue on the site that is neither the indigo
+accent nor the amber anchor. It is confined to `/wordglide`; `test/wordglide.mjs` fails if the page
+ever reaches for `--signal`, because the reader's whole direction depends on amber meaning "the
+anchor, and nothing else".
+
+---
+
 ## Layout
 
     api/extract.js       serverless function: fetch → Readability → typed blocks
     public/index.html    markup for all six states
+    public/wordglide.html  the companion extension's page — see below
     public/style.css     tokens, the gate, the anchor, both themes
     public/js/main.js    entry point
     public/app.js        state machine, engine, render, storage
     public/js/tokenize.js  blocks + clause-aware chunker — DOM-free, so it is testable
-    test/                tokenize (offline) · boot (offline) · smoke (network)
+    public/js/wordglide.js  theme + the guide demonstration on /wordglide
+    test/                tokenize · boot · wordglide (offline) · pinning · smoke (network)
 
 Zero framework, no build step, no bundler: native ES modules served as static files, plus one
 serverless function. Vercel zero-config — `public/` is static, `api/` is functions. **The page makes
@@ -91,6 +125,9 @@ own `/api/extract`.
   `CHUNK_MAX`, no chunk spans a sentence boundary.
 - `test/boot.mjs` — loads the real `index.html` into a linkedom DOM and drives app.js through every
   state: load, play, pause, peek and back, seek, read-as-text, finish, read again, escape to idle.
+- `test/wordglide.mjs` — the same treatment for `/wordglide`, plus the two invariants that page
+  lives or dies by: the demo never writes into its own prose, and the theme control edits one field
+  of the shared `rsvp:prefs` rather than replacing the object and wiping your speed.
 - `test/smoke.mjs` — the extractor and every SSRF guard below.
 
 ## Security

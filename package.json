@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Speed reader that takes a URL or pasted text and flashes it at a fixed anchor, several words at a time.",
   "scripts": {
-    "test": "node test/tokenize.mjs && node test/boot.mjs && node test/pinning.mjs && node test/smoke.mjs",
-    "test:offline": "node test/tokenize.mjs && node test/boot.mjs && node test/pinning.mjs",
+    "test": "node test/tokenize.mjs && node test/boot.mjs && node test/wordglide.mjs && node test/pinning.mjs && node test/smoke.mjs",
+    "test:offline": "node test/tokenize.mjs && node test/boot.mjs && node test/wordglide.mjs && node test/pinning.mjs",
     "dev": "vercel dev",
     "indexnow": "node scripts/indexnow.mjs"
   },
