@@ -1588,7 +1588,114 @@ body[data-state="reading"]:not(.chrome-on) .session {
 }
 
 
-/* 12. THE TWO MARKETING PAGES ============================================ */
+/* 12. THE PRODUCT PAGE, AND THE NAV THAT REACHES IT ====================== */
+
+/* /wordglide, plus the one component both pages share: the bar that switches
+   between them.
+
+   The nav carries .topbar as well as .nav, deliberately — §4 already hides
+   .topbar in every reading state, and the bar has to obey that. The reader's
+   whole direction is that the chrome leaves once words are moving; a nav that
+   stayed would be the one thing on screen contradicting it.
+
+   --signal, amber, stays the reader's anchor and --glide, green, stays the
+   extension's guide. Each shows up in exactly two places outside its own
+   demonstration: the dot before an eyebrow, and the tag in the nav. --accent
+   remains the only interactive colour, so no button ever competes with a
+   demonstration for the eye. */
+
+.nav {
+  position: sticky;
+  top: 0;
+  /* One below .session (§11), which is fixed over this same corner. The
+     gutter below keeps them from overlapping at all, but if that ever slips
+     the disc stays on top and stays clickable rather than being swallowed by
+     the bar — which is the exact bug §11 was rebuilt to fix once already. */
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  /* The session disc is fixed over this corner; --session-gutter is the one
+     number that reserves it, so the two cannot drift apart. */
+  padding: var(--s3) var(--session-gutter) var(--s3) var(--s5);
+  /* The ground under the page is a fixed gradient layer, so a flat fill here
+     would show a seam. A tinted, blurred pane keeps the paper reading as one
+     continuous surface behind it; the fallback is that same paper, opaque. */
+  background: var(--paper);
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  backdrop-filter: saturate(1.4) blur(10px);
+}
+/* The lit rule again, as the bar's own underline: brightest at --anchor,
+   fading out at both ends, so even the nav is off-centre in the way the
+   reading surface is. */
+.nav::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 1px;
+  background: linear-gradient(to right,
+    transparent 0,
+    var(--rule) calc(var(--anchor) * 0.45),
+    var(--gate) var(--anchor),
+    var(--rule) calc(var(--anchor) + (100% - var(--anchor)) * 0.5),
+    transparent 100%);
+}
+
+.nav .wordmark { font-size: var(--t-md); }
+.wordmark--link { color: inherit; text-decoration: none; }
+.wordmark--link:hover { color: var(--accent); }
+
+.nav__links {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-width: 0;
+}
+
+/* Text, not pills. Two destinations do not need two buttons — the current one
+   is marked by weight and a hairline under it, which is the same device the
+   gate uses to say "here", and it survives with colour unavailable. */
+.nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2.25rem;
+  padding: 0 var(--s3);
+  border-radius: var(--r1);
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--d-fast) var(--ease), background-color var(--d-fast) var(--ease);
+}
+.nav__link:hover { color: var(--ink); background: var(--panel); }
+.nav__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nav__link.is-current { color: var(--ink); font-weight: 600; }
+.nav__link.is-current::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: var(--s3); right: var(--s3);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.nav__link { position: relative; }
+
+/* The extension's own colour, naming what the other destination is. */
+.nav__tag {
+  font-family: var(--face-data);
+  font-size: var(--t-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--glide);
+  padding: 2px var(--s2);
+  border-radius: var(--r-pill);
+  background: var(--glide-wash);
+}
+
 
 /* / and /wordglide. Static documents, no state machine, sharing every token
    above — the reader at /read is the app, these two sell it.
@@ -1606,7 +1713,6 @@ body[data-state="reading"]:not(.chrome-on) .session {
    interactive colour on both pages, so a tinted button never competes with a
    demonstration for the eye. */
 
-.landing__main,
 .product__main {
   max-width: 64rem;
   margin: 0 auto;
@@ -1631,7 +1737,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
 /* The one place a product's own colour touches the page chrome: a 7px dot
    before its eyebrow. Small on purpose — the demonstration is where the
    colour is meant to live. */
-.half__dot {
+.kind-dot {
   display: inline-block;
   width: 7px;
   height: 7px;
@@ -1640,166 +1746,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
   background: var(--kind, var(--accent));
   vertical-align: 0.05em;
 }
-.half--rsvp  { --kind: var(--signal); }
-.half--glide { --kind: var(--glide); }
 .hero__kind  { --kind: var(--glide); }
-
-
-/* ── home: the lede ─────────────────────────────────────────────────────── */
-
-.lede {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  padding-right: var(--session-gutter);
-}
-.lede__title {
-  font-family: var(--face-prose);
-  font-size: var(--t-hero);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.lede__line {
-  font-size: var(--t-lg);
-  line-height: 1.5;
-  color: var(--ink-soft);
-  max-width: 44ch;
-  text-wrap: pretty;
-}
-
-
-/* ── home: the split ────────────────────────────────────────────────────── */
-
-/* Not two cards. One field, divided — because the choice being offered is
-   between two halves of the same idea, and a border around each would make
-   them look like items in a catalogue instead. */
-.split {
-  display: grid;
-  gap: var(--s6);
-}
-.half {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  min-width: 0;
-}
-.half__name {
-  font-family: var(--face-prose);
-  font-size: var(--t-xxl);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
-}
-.half__thesis {
-  font-family: var(--face-prose);
-  font-size: var(--t-md);
-  line-height: 1.6;
-  color: var(--ink);
-  max-width: 38ch;
-  text-wrap: pretty;
-}
-.half__thesis strong { font-weight: 600; }
-
-.half__demo { display: flex; flex-direction: column; gap: var(--s2); }
-.half__caption {
-  font-family: var(--face-data);
-  font-size: var(--t-2xs);
-  letter-spacing: 0.06em;
-  color: var(--ink-soft);
-}
-
-/* The gate, sized for a column rather than a viewport. Same specificity as
-   .stage, which is declared earlier, so this wins the height back.
-
-   --t-flash and --mask-fade are overridden on the element rather than in the
-   .gate rule, because .gate reads both from the token: the reading surface is
-   built to be resized by retuning its tokens, and half a 64rem page is not
-   the viewport the reader's 7.4vw was scaled for. At full size the flash
-   would run out of a 27rem column and the 2.5rem edge fade would eat a tenth
-   of it at each end. */
-.half__stage.stage {
-  --t-flash: clamp(1.375rem, 2.9vw, 2rem);
-  --mask-fade: 1.25rem;
-  height: 7rem;
-  cursor: default;
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  border-radius: var(--r2);
-  overflow: hidden;
-}
-
-/* specs: mono, one line, the numbers a person compares on */
-.specs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1) var(--s4);
-  font-family: var(--face-data);
-  font-size: var(--t-xs);
-  color: var(--ink-soft);
-  margin-top: var(--s1);
-}
-.specs__value { color: var(--ink); font-weight: 600; }
-
-.half__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3);
-  margin-top: auto;
-  padding-top: var(--s3);
-}
-.half__actions .btn--quiet { min-height: var(--tap); }
-
-
-/* ── home: which one ────────────────────────────────────────────────────── */
-
-.decide {
-  position: relative;
-  padding-top: var(--s6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-}
-.decide__title {
-  font-family: var(--face-prose);
-  font-size: var(--t-xl);
-  font-weight: 600;
-}
-.decide__list { display: flex; flex-direction: column; }
-/* A row is a condition and its answer, so it is a <dt>/<dd> pair on one line
-   with the rule between them — not a card, and not a bulleted list. */
-.decide__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s2) var(--s4);
-  padding: var(--s3) 0;
-  border-bottom: 1px solid var(--rule);
-}
-.decide__row:last-child { border-bottom: 0; }
-.decide__row dt {
-  font-family: var(--face-prose);
-  font-size: var(--t-md);
-  color: var(--ink);
-  max-width: 46ch;
-}
-.decide__row dd {
-  margin: 0;
-  font-family: var(--face-data);
-  font-size: var(--t-xs);
-  white-space: nowrap;
-}
-.decide__row dd a { color: var(--accent); text-decoration: none; }
-.decide__row dd a:hover { text-decoration: underline; }
-.decide__note {
-  font-family: var(--face-prose);
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
-  max-width: 50ch;
-}
 
 
 /* ── product page: the hero ─────────────────────────────────────────────── */
@@ -2085,7 +2032,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
 .steps a, .privacy a, .limits a { color: var(--accent); }
 /* Scoped: this stylesheet also dresses the reader, whose text view renders
    article code and must not pick up a panel fill from a marketing rule. */
-.landing code, .product code {
+.product code {
   font-family: var(--face-data);
   font-size: 0.9em;
   padding: 0.1em 0.35em;
@@ -2113,69 +2060,29 @@ body[data-state="reading"]:not(.chrome-on) .session {
 }
 .limits p { font-size: var(--t-sm); color: var(--ink-soft); }
 
-.landing__footer, .product__footer {
+.product__footer {
   position: relative;
   padding-top: var(--s6);
   display: flex;
   flex-direction: column;
   gap: var(--s3);
 }
-.landing__footer p {
+.product__footer p {
   font-family: var(--face-prose);
   font-size: var(--t-sm);
   line-height: 1.6;
   color: var(--ink-soft);
   max-width: 60ch;
 }
-.landing__links {
+.footer__links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s4);
   font-family: var(--face-data);
   font-size: var(--t-xs);
 }
-.landing__links a { color: var(--accent); text-decoration: none; }
-.landing__links a:hover { text-decoration: underline; }
-
-
-/* ── the reader's own pointer to the extension ──────────────────────────── */
-
-/* On /read, below the prose that explains what the reader is — which is where
-   somebody who now knows what it does will think to ask whether they have to
-   leave the page to use it. A link, not a card with a button in it: the point
-   is that it is the same site, one step sideways. */
-.sibling {
-  position: relative;
-  padding-top: var(--s7);
-  margin-top: var(--s6);
-  max-width: 34em;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  font-family: var(--face-prose);
-  line-height: 1.65;
-}
-.sibling h2 {
-  font-family: var(--face-prose);
-  font-size: var(--t-xl);
-  font-weight: 600;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-.sibling p { color: var(--ink); }
-.sibling__link {
-  align-self: flex-start;
-  font-family: var(--face-data);
-  font-size: var(--t-sm);
-  color: var(--accent);
-  text-decoration: none;
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 2px;
-}
-.sibling__link:hover { border-bottom-color: var(--accent); }
-
-.idle-footer__sibling { color: var(--accent); text-decoration: none; }
-.idle-footer__sibling:hover { text-decoration: underline; }
+.footer__links a { color: var(--accent); text-decoration: none; }
+.footer__links a:hover { text-decoration: underline; }
 
 
 /* ── the guide demonstration, on both pages ─────────────────────────────── */
@@ -2195,7 +2102,6 @@ body[data-state="reading"]:not(.chrome-on) .session {
   border-radius: var(--r2);
 }
 .glide__page:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.glide__page--mini { padding: var(--s4); }
 
 .glide__prose {
   position: relative;
@@ -2206,7 +2112,6 @@ body[data-state="reading"]:not(.chrome-on) .session {
   max-width: 34em;
   text-wrap: pretty;
 }
-.glide__page--mini .glide__prose { font-size: var(--t-md); line-height: 1.8; }
 .glide__prose + .glide__prose { margin-top: var(--s4); }
 
 /* Above the text, because that is where the extension's overlay is — one
@@ -2308,30 +2213,12 @@ body[data-state="reading"]:not(.chrome-on) .session {
 
 /* ── responsive ─────────────────────────────────────────────────────────── */
 
-@media (min-width: 52rem) {
-  /* The split becomes a split. The divider is the vertical counterpart of the
-     lit rule: brightest in the middle, fading to nothing at both ends, so it
-     reads as a seam in one surface rather than a border between two boxes. */
-  .split { grid-template-columns: 1fr 1fr; gap: var(--s7); }
-  .half + .half { position: relative; padding-left: var(--s7); }
-  .half + .half::before {
-    content: "";
-    position: absolute;
-    left: calc(var(--s7) / -2);
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background: linear-gradient(to bottom,
-      transparent 0, var(--rule) 18%, var(--gate) 50%, var(--rule) 82%, transparent 100%);
-  }
-}
-
 @media (min-width: 60rem) {
   .hero { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: var(--s7); }
 }
 
 @media (max-width: 559px) {
-  .landing__main, .product__main {
+  .product__main {
     padding: var(--s3) var(--s4) var(--s7);
     gap: var(--s6);
   }
@@ -2340,7 +2227,6 @@ body[data-state="reading"]:not(.chrome-on) .session {
   .modes__opt span { padding: 0 var(--s3); font-size: var(--t-xs); }
   .glance { padding: var(--s4); }
   .glance__list { gap: var(--s4); }
-  .half__actions .btn { flex: 1 1 auto; }
 
   /* The table stops being a table and becomes two labelled readings per row:
      three columns at 360px is four words a line and unreadable. */

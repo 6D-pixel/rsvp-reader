@@ -64,20 +64,21 @@ fallback. Playback auto-pauses when the tab is hidden.
 
 ---
 
-## Three pages
+## Two pages, one nav
 
-    /            the chooser — which of the two you want
-    /read        the reader (this was `/` until the extension shipped)
+    /            the reader
     /wordglide   the extension's product page
 
-`/` used to be the reader. It is now a landing page that offers both products and sends you to
-one, so `/?url=…` — which lives in bookmarklets people dragged to their bar and in links they sent
-each other — is redirected to `/read` by `vercel.json`, and again by `landing.js` if that config is
-ever lost. The bookmarklet on the idle screen now writes `/read?url=` directly.
+A sticky bar switches between them, and it carries `.topbar` as well as `.nav`
+deliberately: §4 of the stylesheet already hides `.topbar` in every reading state, and the bar has
+to obey that. The reader's whole direction is that the chrome leaves once words are moving — a nav
+that stayed would be the one thing on screen contradicting it. `test/wordglide.mjs` asserts the bar
+is present on both pages, marks exactly one as current, and keeps that class.
 
-Neither static page reimplements anything. `flash-demo.js` calls the reader's own `pivotFor`, so
-the letter held in the column on the front page is the letter the reader would hold; `glide-demo.js`
-is mounted by both `/` and `/wordglide`. The shop window cannot drift from the shop.
+`/wordglide` does not reimplement the demonstration: `glide-demo.js` runs on the extension's own
+numbers, read out of `core.ts` and `guide.ts`, and `theme.js` is the session control it shares with
+the reader. `/read` existed for a day while the home page was briefly a two-product chooser; it
+redirects to `/`, and the test fails if that redirect is removed.
 
 ## WordGlide — `/wordglide`
 
@@ -120,19 +121,16 @@ anchor, and nothing else".
 ## Layout
 
     api/extract.js       serverless function: fetch → Readability → typed blocks
-    public/index.html    /          the chooser — two products, two demos
-    public/read.html     /read      the reader: markup for all six states
+    public/index.html    /            the reader: markup for all six states
     public/wordglide.html  /wordglide   the extension's product page
-    public/style.css     tokens, the gate, the anchor, both themes, §12 the two static pages
+    public/style.css     tokens, the gate, the anchor, both themes, §12 the nav + product page
     public/js/main.js    entry point for the reader
     public/app.js        state machine, engine, render, storage
     public/js/tokenize.js  blocks + clause-aware chunker — DOM-free, so it is testable
-    public/js/landing.js   /        wires both demos, redirects legacy /?url=
-    public/js/wordglide.js /wordglide  controls around the shared demo
-    public/js/flash-demo.js  the gate, reusing the reader's own pivot chooser
-    public/js/glide-demo.js  the guide, on the extension's own timings
-    public/js/theme.js       the session theme control, shared by both static pages
-    test/                tokenize · boot · landing · wordglide (offline) · pinning · smoke
+    public/js/wordglide.js  controls around the guide demonstration
+    public/js/glide-demo.js the guide itself, on the extension's own timings
+    public/js/theme.js      the session theme control, shared by both pages
+    test/                tokenize · boot · wordglide (offline) · pinning · smoke (network)
 
 Zero framework, no build step, no bundler: native ES modules served as static files, plus one
 serverless function. Vercel zero-config — `public/` is static, `api/` is functions. **The page makes
@@ -149,16 +147,13 @@ own `/api/extract`.
 - `test/tokenize.mjs` — chunker invariants over three fixture shapes × 4 targets × 5 width budgets:
   word sequence rejoins exactly, `startWord` is monotonic, no chunk exceeds its width budget or
   `CHUNK_MAX`, no chunk spans a sentence boundary.
-- `test/boot.mjs` — loads the real `read.html` into a linkedom DOM and drives app.js through every
+- `test/boot.mjs` — loads the real `index.html` into a linkedom DOM and drives app.js through every
   state: load, play, pause, peek and back, seek, read-as-text, finish, read again, escape to idle.
-- `test/landing.mjs` — the chooser, and the one way moving the reader to `/read` could do real
-  damage: `/?url=…` is in bookmarklets people dragged to their bar months ago. The redirect exists
-  twice, in `vercel.json` and in `landing.js`, and both are asserted — one that exists in only one
-  place is one that stops working the day someone edits the other.
-- `test/wordglide.mjs` — the product page, plus the three invariants it lives or dies by: the demo
-  never writes into its own prose; the Chrome Web Store button is never a link that goes nowhere,
-  and its two copies must agree; and the theme control edits one field of the shared `rsvp:prefs`
-  rather than replacing the object and wiping your speed.
+- `test/wordglide.mjs` — the product page and the nav on both pages, plus the three invariants the
+  product page lives or dies by: the demo never writes into its own prose; the Chrome Web Store
+  button is never a link that goes nowhere, and its two copies must agree; and the theme control
+  edits one field of the shared `rsvp:prefs` rather than replacing the object and wiping your
+  speed. It also holds the bar's hiding rule and the `/read` redirect.
 - `test/smoke.mjs` — the extractor and every SSRF guard below.
 
 ## Security

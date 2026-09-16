@@ -491,44 +491,67 @@ See the returned inventory. Two invariants the implementer must not break:
 
 ---
 
-## 9. The two marketing pages — `/` and `/wordglide`
+## 9. `/wordglide`, and the nav that reaches it
 
-Added after v2 shipped, when the site gained a second product. `public/index.html` and
-`public/wordglide.html` are static documents served by the same stylesheet and the same session
-control. Neither is a seventh state: no `data-state` transitions, no router, no engine. `body`
-carries `data-state="idle"` only so the shared base rules pick the full `--paper` ground rather
-than the reading dim, plus `.landing` or `.product` so §12's rules cannot reach the reader.
+Added after v2 shipped, when the site gained a second product. `public/wordglide.html` is a static
+document served by the same stylesheet and the same session control. It is not a seventh state: no
+`data-state` transitions, no router, no engine. `body` carries `data-state="idle"` only so the
+shared base rules pick the full `--paper` ground rather than the reading dim, plus `.product` so
+§12's rules cannot reach the reader.
 
-**The reader moved to `/read`.** `/` is now the chooser. That is the one change here capable of
-real damage — `/?url=…` is in bookmarklets people dragged to their bar and in links they sent each
-other — so it is redirected in `vercel.json` (server-side, before the landing page paints) *and*
-in `landing.js`, and `test/landing.mjs` asserts both. The bookmarklet now writes `/read?url=`.
+**The home page is the reader.** It was briefly a two-product chooser; that was the wrong shape —
+the front door of a reading tool should be the thing you read with, not a menu standing in front of
+it. `/read` existed for a day and now redirects to `/`, and `test/wordglide.mjs` fails if that
+redirect is removed. `/?url=…` is native again, so the bookmarklet writes `/?url=` as it always did.
 
-### 9.1 What the pages have to argue
+### 9.1 The nav
 
-Two products on one site is a liability unless the difference is stated in one breath. Both pages
-are built around one sentence:
+One sticky bar, on both pages: wordmark, `Reader`, `WordGlide`. It is the whole switching
+mechanism — the products are named and reachable, and nothing else on either page has to carry
+that job.
+
+It carries **`.topbar` as well as `.nav`, deliberately.** §4 already hides `.topbar` in every
+reading state, and the bar has to obey that: the reader's entire direction is that the chrome
+leaves once words are moving, and a nav that stayed would be the one element on screen
+contradicting it. The test asserts the class is still there, because a rename would silently
+resurrect the bar mid-read.
+
+Three smaller decisions:
+
+- **Text, not pills.** Two destinations do not need two buttons. The current one is marked by
+  weight *and* a 2px underline in `--accent`, so it still reads with colour unavailable.
+- **The bar's own underline is the lit rule** — brightest at `--anchor`, fading to nothing at both
+  ends — so even the nav is off-centre in the way the reading surface is.
+- **It sits at `z-index: 39`, one below `.session`.** The gutter keeps them from overlapping at
+  all, but if that ever slips, the theme disc stays on top and stays clickable rather than being
+  swallowed by the bar — which is the exact defect §11 was rebuilt to fix once already.
+
+The ground under the page is a fixed gradient layer, so a flat fill on the bar would show a seam.
+It uses a `color-mix` tint plus a backdrop blur, with opaque `--paper` declared first as the
+fallback.
+
+### 9.2 What the page has to argue
+
+Two products on one site is a liability unless the difference is stated in one breath. The page is
+built around one sentence:
 
 > RSVP Reader lifts the article **out** of its page and holds it at a column that never moves.
 > WordGlide leaves the page alone and moves a guide **through** it.
 
-The home page makes that **structural rather than stated**: it is one field split in two, and the
-only real difference between the halves is the direction their demonstration moves. Left, the
-column is fixed and the words are pulled through it. Right, the words are fixed and the guide is
-pulled through them. Same paper, same faces, opposite motion. The split *is* the decision being
-offered, which is why the halves are not cards — a border around each would make two opposites
-look like two items in a catalogue. Above 52rem they are divided by the **vertical counterpart of
-the lit rule**: brightest in the middle, fading to nothing at both ends, so it reads as a seam in
-one surface rather than an edge between two boxes.
+Every design decision on it is the opposite of the corresponding one on the reader:
 
-| | Reader (`/read`) | `/wordglide` |
+| | Reader (`/`) | `/wordglide` |
 |---|---|---|
 | Hero | the gate, centred on `--anchor`, sans, one flash at a time | a paragraph, left-aligned, serif, all of it visible at once |
 | What moves in the hero | the words | the guide |
 | Reading face | `--face-flash` (sans is the display face) | `--face-prose` — the thing demonstrated *is* page prose |
 | Signal | `--signal`, amber, one glyph | `--glide`, green, one guide |
 
-### 9.2 Two signals, each confined to its product
+It is a product page, not an essay: the pitch, the live demo and the button are in the first frame,
+the detail is eight short features on a hairline each, and the comparison is five rows. Roughly
+twelve hundred words of prose became four hundred without dropping anything true.
+
+### 9.3 Two signals, each confined to its product
 
 `--glide` is the extension's real guide colour, not a re-tint: `#386c46` on light grounds and
 `#B7F58B` on dark, which is exactly what `wordglide/src/theme.ts` picks when it composites the
@@ -541,17 +564,15 @@ on every ground. Copied literally rather than harmonised, on the principle that 
 prettifies the product is lying about it.
 
 **§8.2's rule is unchanged.** `--signal` still means "the anchor, and nothing else" on a reading
-surface. On the marketing pages each product's colour appears in exactly two places: its
-demonstration, and a 7px `.half__dot` before its eyebrow. `--accent` stays the only interactive
+surface. On `/wordglide` each product's colour appears in exactly two places: the demonstration and a 7px
+`.kind-dot` before the eyebrow, plus the `Extension` tag in the nav. `--accent` stays the only interactive
 colour on both pages, so a tinted button never competes with a demonstration for the eye — spend
 the boldness in one place and keep everything around it quiet.
 
-### 9.3 The demonstrations
+### 9.4 The demonstration
 
-Neither page reimplements anything. `flash-demo.js` calls the reader's own `pivotFor` from
-`tokenize.js`, so the letter held in the column on the front page is the letter the reader would
-hold — if the anchor is wrong you see it before you type anything. `glide-demo.js` is mounted by
-both `/` and `/wordglide`. One implementation each, so the shop window cannot drift from the shop.
+The page reimplements nothing. `glide-demo.js` runs on the extension's own numbers, so the
+demonstration and the product cannot disagree about how the product behaves.
 
 `.glide__page` holds real, selectable, screen-reader-readable prose. Each word is a bare
 `<span class="gw">`; the whitespace between spans is ordinary text, so the paragraph copies,
@@ -581,13 +602,7 @@ Timing and geometry are the extension's, taken from its source rather than eyeba
 The cursor carries no CSS transition: the sweep is driven frame by frame off the reading clock, the
 way `guide.ts` drives it. A transition there would be a second, slower clock fighting the first.
 
-The gate on the home page is retuned **through its tokens**, not by overriding `.gate`:
-`.half__stage` sets its own `--t-flash` and `--mask-fade`, because half a 64rem page is not the
-viewport `7.4vw` was scaled for — at full size the flash runs out of a 27rem column and the 2.5rem
-edge fade eats a tenth of it at each end. The reading surface is built to be resized by retuning
-its tokens; this is that mechanism being used as intended.
-
-### 9.4 The store button
+### 9.5 The store button
 
 The Chrome Web Store listing does not exist yet. The button is styled as the primary action —
 because that is what it will be — but ships as a `<span role="link" aria-disabled="true">` with a
@@ -599,36 +614,34 @@ that every one is *either* a real `<a href>` *or* plainly marked pending, and th
 with each other — flipping one at launch and forgetting the other is exactly how a dead CTA
 survives a release.
 
-### 9.5 Motion, and when it does not run
+### 9.6 Motion, and when it does not run
 
-Each demo starts itself once, when it first scrolls into view, and never again. Leaving the
+The demo starts itself once, when it first scrolls into view, and never again. Leaving the
 viewport pauses it; returning does **not** resume it. The extension refuses to resume itself after
-an interruption on purpose, and a demo that contradicted that would misrepresent it. Hiding the tab
-pauses both.
+an interruption on purpose, and a demo that contradicted that would misrepresent it. Hiding the tab pauses it.
 
-Under `prefers-reduced-motion: reduce` neither auto-runs and the guide does not interpolate: it
-renders on the opening word, the gate holds the sample frame in the markup, the box transition is
-removed, and every control — play, mode, speed, the arrow keys, click-a-word — still works. Reduced
+Under `prefers-reduced-motion: reduce` it does not auto-run and does not interpolate: the guide
+renders on the opening word, the box transition is removed, and every control — play, mode, speed, the arrow keys, click-a-word — still works. Reduced
 motion means no unrequested animation, not no product.
 
-### 9.6 Structure and restraint
+### 9.7 Structure and restraint
 
-Borders, fills, radii and shadows are spent by role, not stamped on everything. The only filled
-surfaces on either page are the two demonstration panels — which stand for a page being read — and
-the `glance` band, which is a readout rather than prose. The eight features are separated by a
+Borders, fills, radii and shadows are spent by role, not stamped on everything. The only filled surfaces on the page are the demonstration panel — which stands for a page being
+read — and the `glance` band, which is a readout rather than prose. The eight features are separated by a
 hairline above each and nothing else; eight bordered rounded boxes would give the eye eight equal
 edges and flatten the hierarchy. The install steps are numbered because they are a sequence that
 must be followed in order; nothing else on either page is numbered.
 
-`.decide` is a `<dl>` of condition and answer, and `.versus` is a real `<table>` with real headers,
-because both are data being read down a column the visitor cares about. Below 560px the table stops
+`.versus` is a real `<table>` with real headers, because it is data read down whichever column the
+visitor cares about. Below 560px the table stops
 being a table and becomes two labelled readings per row — three columns at 360px is four words a
 line.
 
-### 9.7 Accessibility
+### 9.8 Accessibility
 
 - The demo prose is the content, not a decoration: it is never `aria-hidden`, unlike the reader's
-  stage. Only `#glideLayer` and the home page's `.half__stage` are.
+  stage. Only `#glideLayer` is.
+- The nav marks the current page with `aria-current="page"`, and exactly one link carries it.
 - `.glide__page` is `role="group"`, `tabindex="0"`, labelled and described by its own key hints.
   `space` and the arrow keys bind **to that element**, not the document, so space still scrolls the
   page everywhere else.
@@ -636,7 +649,6 @@ line.
   buttons and a class would have been a lie about exclusivity.
 - `#glideStatus` is a plain readout, deliberately **not** a live region: it changes up to sixteen
   times a second and would be unusable as one — the same reason `#stage` is never announced.
-- The mark before each `<h1>` is `aria-hidden`, so the accessible names are `WordGlide` and
-  `Two ways to read faster`.
+- The mark before the `<h1>` is `aria-hidden`, so the accessible name is `WordGlide`.
 - The `versus` table names the column it argues for (`WordGlide`) in text, so the green heading is
   not carrying that meaning alone.

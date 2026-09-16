@@ -170,14 +170,44 @@ check('the prose is real markup, readable with scripting off',
 check('canonical uses the clean path',
   (dom.document.querySelector('link[rel=canonical]')?.getAttribute('href') || '')
     .endsWith('/wordglide'));
-check('home is linked from the page', dom.document.querySelectorAll('a[href="/"]').length > 0);
 check('the reader is linked from the page',
-  dom.document.querySelectorAll('a[href="/read"]').length > 0);
+  dom.document.querySelectorAll('a[href="/"]').length > 0);
+
+// ── the nav is the switch, so it has to work on both pages ──────────────
+// It also has to disappear while words are moving. The reader's whole
+// direction is that the chrome leaves once playback starts; a nav bar that
+// stayed would be the one thing on screen contradicting it.
+const reader = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+for (const [label, src] of [['the product page', html], ['the reader', reader]]) {
+  const { document: d } = parseHTML(src);
+  const nav = d.querySelector('header.nav');
+  check(`${label} carries the nav`, nav !== null);
+  check(`${label} nav reaches the reader`, nav?.querySelector('a[href="/"]') !== null);
+  check(`${label} nav reaches the extension`,
+    nav?.querySelector('a[href="/wordglide"]') !== null);
+  check(`${label} nav marks where you are`,
+    nav?.querySelectorAll('[aria-current="page"]').length === 1,
+    String(nav?.querySelectorAll('[aria-current="page"]').length));
+  // .topbar is what §4 hides in every reading state. The nav must keep it.
+  check(`${label} nav inherits the chrome that hides while reading`,
+    nav?.classList.contains('topbar') === true);
+}
+check('the reading states still hide the bar',
+  /body\[data-state="reading"\] \.topbar/.test(css));
+check('the current page is not marked by colour alone',
+  /\.nav__link\.is-current \{[^}]*font-weight/.test(css));
 
 const sitemap = fs.readFileSync(path.join(root, 'public/sitemap.xml'), 'utf8');
-for (const loc of ['/read', '/wordglide']) {
-  check(`the sitemap lists ${loc}`, sitemap.includes(loc));
-}
+check('the sitemap lists the extension page', sitemap.includes('/wordglide'));
+check('the sitemap does not list the retired /read', !sitemap.includes('/read'));
+
+// /read was published for a day. Anyone who bookmarked it must still land.
+const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+check('/read still reaches the reader',
+  (vercel.redirects || []).some((r) => r.source === '/read' && r.destination === '/'));
+const app = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
+check('the bookmarklet points at the root again',
+  app.includes("/?url='+encodeURIComponent(location.href)"));
 
 // ── CSS invariants ──────────────────────────────────────────────────────
 // --glide is this page's signal. It has to be defined in all four theme
@@ -196,7 +226,7 @@ for (const [label, re] of blocks) {
 // The reader's direction survives only while --signal means "the anchor, and
 // nothing else". The marketing section brings its own colour for the guide,
 // and uses --signal only to mark which half of the home page is the reader.
-const section12 = css.slice(css.indexOf('/* 12. THE TWO MARKETING PAGES'));
+const section12 = css.slice(css.indexOf('/* 12. THE PRODUCT PAGE'));
 check('section 12 exists', section12.length > 0);
 check('the guide never borrows the reader anchor colour',
   !/\.guide-[a-z]+[^{]*\{[^}]*var\(--signal\)/.test(section12));

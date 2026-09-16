@@ -2,14 +2,9 @@
   "cleanUrls": true,
   "redirects": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "url"
-        }
-      ],
-      "destination": "/read"
+      "source": "/read",
+      "destination": "/",
+      "permanent": false
     },
     {
       "source": "/index.html",

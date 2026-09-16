@@ -55,7 +55,7 @@
   "isRelatedTo": {
     "@type": "WebApplication",
     "name": "RSVP Reader",
-    "url": "https://speedreader-app.vercel.app/read"
+    "url": "https://speedreader-app.vercel.app/"
   }
 }
 </script>
@@ -65,8 +65,14 @@
 
 <a class="u-skip" href="#main">Skip to the content</a>
 
-<header class="topbar">
+<header class="topbar nav" id="topbar">
   <a class="wordmark wordmark--link" href="/">RSVP<span>·Reader</span></a>
+  <nav class="nav__links" aria-label="Products">
+    <a class="nav__link" href="/">Reader</a>
+    <a class="nav__link is-current" href="/wordglide" aria-current="page">
+      WordGlide<span class="nav__tag">Extension</span>
+    </a>
+  </nav>
 </header>
 
 <div class="session">
@@ -83,7 +89,7 @@
        top: exactly what the extension does to an article. -->
   <section class="hero">
     <div class="hero__pitch">
-      <p class="eyebrow hero__kind"><span class="half__dot" aria-hidden="true"></span>Free browser extension</p>
+      <p class="eyebrow hero__kind"><span class="kind-dot" aria-hidden="true"></span>Free browser extension</p>
       <h1 class="hero__title"><span class="mark" aria-hidden="true">↗</span>WordGlide</h1>
       <p class="hero__thesis">A reading guide for the page you are already on. It leaves the
         layout, the images, the links and the code exactly where they are, and glides a guide
@@ -280,7 +286,7 @@
         </tr>
       </tbody>
     </table>
-    <p class="versus__note"><a href="/read">Open RSVP Reader →</a></p>
+    <p class="versus__note"><a href="/">Open RSVP Reader →</a></p>
   </section>
 
   <!-- ══ INSTALL ═════════════════════════════════════════════════════════ -->
@@ -349,10 +355,10 @@
   </section>
 
   <footer class="product__footer rule-lit-before">
-    <p class="landing__links">
-      <a href="/">Home</a>
-      <a href="/read">RSVP Reader</a>
-      <a href="https://github.com/6D-pixel/wordglide">Source</a>
+    <p class="footer__links">
+      <a href="/">RSVP Reader</a>
+      <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
+      <a href="https://github.com/6D-pixel/rsvp-reader">Site source</a>
     </p>
   </footer>
 

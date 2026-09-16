@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /$
-Allow: /read
 Allow: /wordglide
 Allow: /style.css
 Allow: /app.js
