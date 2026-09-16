@@ -189,6 +189,51 @@
     </div>
   </section>
 
+  <!-- ══ HOW IT MOVES ════════════════════════════════════════════════════
+       The drawing, and the reason this page is set as one. Every number on it
+       is a real number out of the extension's source — the sweep across the
+       whole word, the line return with no diagonal, the 120 ms settle. A
+       paragraph of copy could assert all three; a drawing shows them at once
+       and can be checked against the demo running directly above it. -->
+  <section class="figure" aria-labelledby="movesHeading">
+    <h2 class="section-title" id="movesHeading">How it moves</h2>
+    <p class="figure__lede">Three decisions separate a guide you can follow from a marker that
+      flickers. All three are visible above; this is what they are.</p>
+
+    <figure class="drawing">
+      <svg viewBox="0 0 700 238" role="img"
+           aria-label="A drawing of two lines of text. Under the first, an arrow sweeps across each word and the gap after it. At the line end the path stops and restarts at the left of the second line with no diagonal between them, marked as a 120 millisecond settle.">
+        <!-- line one -->
+        <text class="dw-text" x="24" y="52">A reading guide does not move</text>
+        <!-- the sweep: one continuous run, word edge to next word edge -->
+        <path class="dw-path" d="M24 68 H352" />
+        <path class="dw-tick" d="M24 62 V74 M104 62 V74 M190 62 V74 M238 62 V74 M282 62 V74" />
+        <path class="dw-arrow" d="M344 62 l10 6 l-10 6 z" />
+        <text class="dw-anno" x="24" y="96">sweeps the whole word and the gap after it</text>
+
+        <!-- the line return: a stop, a gap, a restart. no diagonal. -->
+        <path class="dw-dash" d="M352 68 H392" />
+        <text class="dw-anno" x="400" y="72">stop</text>
+
+        <!-- line two -->
+        <text class="dw-text" x="24" y="150">the words. It moves your eye.</text>
+        <path class="dw-path" d="M24 166 H330" />
+        <path class="dw-tick" d="M24 160 V172 M96 160 V172 M148 160 V172 M214 160 V172 M268 160 V172" />
+        <path class="dw-arrow" d="M322 160 l10 6 l-10 6 z" />
+
+        <!-- the settle, dimensioned between the two lines -->
+        <path class="dw-dim" d="M470 68 V166" />
+        <path class="dw-dim" d="M464 68 H476 M464 166 H476" />
+        <text class="dw-anno dw-anno--key" x="486" y="112">120 ms settle</text>
+        <text class="dw-anno" x="486" y="132">the eye arrives before the guide does</text>
+
+        <!-- what is deliberately absent -->
+        <path class="dw-ghost" d="M352 68 L24 166" />
+        <text class="dw-anno dw-anno--no" x="30" y="200">no diagonal — it would draw straight through the words between</text>
+      </svg>
+    </figure>
+  </section>
+
   <!-- ══ AT A GLANCE ═════════════════════════════════════════════════════
        What a person wants to know before installing anything, as numbers.
        One band read across, not eight cards. -->

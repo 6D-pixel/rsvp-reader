@@ -8,6 +8,7 @@
      2. reset/base      6. reader: stage      10. reduced motion
      3. utilities       7. reader: chrome     11. session controls
      4. app shell       8. peek / text / finished   12. marketing pages
+                                                     13. the drawing layer
 
    11 is last-but-one on purpose: the session control is fixed above every
    view, and the corner it claims is reserved by --session-gutter (§1), which
@@ -19,22 +20,25 @@
 /* 1. TOKENS ============================================================== */
 
 :root {
-  /* colour — light. A warm paper ground rather than white: this is a surface
-     you stare at for twenty minutes, and paper is what that surface has always
-     been. The accent stays cool indigo — ink on paper, not a warm-on-warm wash.
-     Contrast verified: ink 14.3:1, ink-soft 6.4:1, accent 6.8:1, signal 6.0:1. */
-  --paper:       #F0EBE0;
-  --paper-read:  #EAE4D6;
-  --panel:       #F7F3EA;
-  --ink:         #1F1C17;
-  --ink-soft:    #5A5346;
-  --rule:        #D5CDBB;
-  --gate:        #8A8069;
-  --accent:      #3B45A8;
+  /* colour — light: the drawing sheet. Drafting paper, petrol ink, and a rust
+     the colour of a pencil correction for the one thing the drawing points at.
+     Reading is a mechanism and this site's job is to show that mechanism rather
+     than assert it, so the whole thing is set as a technical drawing.
+     Contrast on --paper: ink 12.4:1, ink-soft 4.9:1, accent 6.6:1,
+     signal 4.6:1, glide 5.8:1 — every one past 4.5. */
+  --paper:       #F4F6F2;
+  --paper-read:  #EEF1EB;
+  --panel:       #FBFCF9;
+  --ink:         #15302F;
+  --ink-soft:    #566E6B;
+  --rule:        #C9D6CE;
+  --gate:        #7E9691;
+  --accent:      #13606E;
   --accent-ink:  #FFFFFF;
-  --signal:      #8A4600;
+  --signal:      #C0472F;
   --danger:      #A3241C;
-  --highlight:   rgba(176, 116, 20, 0.22);
+  --highlight:   rgba(192, 71, 47, 0.20);
+  --grid:        #DDE6DD;
   --disc-turn:   0deg;
 
   /* WordGlide — the companion extension's own signal, and the only hue on
@@ -44,21 +48,23 @@
      is showing you a real product, so it shows you its real colour. Confined
      to /wordglide — it never appears on a reading surface. 5.2:1 on --paper
      light, 14.8:1 dark. */
-  --glide:       #386c46;
-  --glide-wash:  rgba(56, 108, 70, 0.16);
+  --glide:       #2F6B4F;
+  --glide-wash:  rgba(47, 107, 79, 0.14);
   /* The guide's highlight wash is the one colour the extension does NOT
      adapt: guide.ts paints .fragment #edc96155 on every ground. Copied
      literally, because the demo is showing the real thing. */
   --glide-fill:  #edc96155;
 
-  /* Light only. The page is lit from above, the way a page on a desk is —
-     barely perceptible, and that is the point: a gradient you notice on a
-     reading surface is a gradient that is too strong. Dark sets these to none;
-     a lit ground there would read as a smudge, not as paper. */
-  --paper-image: radial-gradient(140% 95% at 50% -12%,
-                   #F8F4EC 0%, #F0EBE0 44%, #E6DDCC 100%);
-  --paper-read-image: radial-gradient(140% 95% at 50% -12%,
-                   #F2EDE3 0%, #EAE4D6 44%, #DFD5C1 100%);
+  /* The sheet: a 28px grid, the pitch a drafting pad actually uses, drawn on
+     one fixed composited layer so scrolling costs nothing. It clears the
+     instant reading starts — §5.3 allows four things on a reading surface and
+     graph paper is not one of them — so --paper-read-image is none in every
+     theme. The drawing puts itself away while you read. */
+  --paper-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  --paper-size: 28px 28px;
+  --paper-read-image: none;
 
   /* type */
   --face-flash: "SF Pro Display", -apple-system, BlinkMacSystemFont,
@@ -117,70 +123,86 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper-image: none;
+    /* Dark is not a dimmed sheet — it is the cyanotype. A blueprint is
+       literally white lines on ferric blue, so dark is the same drawing
+       printed the other way round. */
+    --paper-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    --paper-size:  28px 28px;
     --paper-read-image: none;
-    --paper:      #0F1219;
-    --paper-read: #0B0E14;
-    --panel:      #171B25;
-    --ink:        #E4E7F0;
-    --ink-soft:   #99A0B5;
-    --rule:       #262C3A;
-    --gate:       #6E7A96;
-    --accent:     #8A93FF;
-    --accent-ink: #0F1219;
-    --signal:     #F5B23C;
+    --paper:      #0D2233;
+    --paper-read: #0A1B29;
+    --panel:      #123047;
+    --ink:        #DCEAF2;
+    --ink-soft:   #8FB0C4;
+    --rule:       #1E4460;
+    --gate:       #6E9BB8;
+    --accent:     #7FC4E8;
+    --accent-ink: #0D2233;
+    --signal:     #FF9E7A;
     --danger:     #F08A85;
-    --highlight:  rgba(245, 178, 60, 0.20);
+    --highlight:  rgba(255, 158, 122, 0.22);
+    --grid:       #143247;
     --disc-turn:  180deg;
-    --glide:      #B7F58B;
-    --glide-wash: rgba(183, 245, 139, 0.18);
+    --glide:      #7FD9A6;
+    --glide-wash: rgba(127, 217, 166, 0.16);
     --glide-fill: #edc96155;
   }
 }
 
 /* the in-page toggle must win in BOTH directions */
 :root[data-theme="dark"] {
-  --paper-image: none;
+  /* Dark is not a dimmed sheet — it is the cyanotype. A blueprint is
+     literally white lines on ferric blue, so dark is the same drawing
+     printed the other way round. */
+  --paper-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  --paper-size:  28px 28px;
   --paper-read-image: none;
-  --paper:      #0F1219;
-  --paper-read: #0B0E14;
-  --panel:      #171B25;
-  --ink:        #E4E7F0;
-  --ink-soft:   #99A0B5;
-  --rule:       #262C3A;
-  --gate:       #6E7A96;
-  --accent:     #8A93FF;
-  --accent-ink: #0F1219;
-  --signal:     #F5B23C;
+  --paper:      #0D2233;
+  --paper-read: #0A1B29;
+  --panel:      #123047;
+  --ink:        #DCEAF2;
+  --ink-soft:   #8FB0C4;
+  --rule:       #1E4460;
+  --gate:       #6E9BB8;
+  --accent:     #7FC4E8;
+  --accent-ink: #0D2233;
+  --signal:     #FF9E7A;
   --danger:     #F08A85;
-  --highlight:  rgba(245, 178, 60, 0.20);
+  --highlight:  rgba(255, 158, 122, 0.22);
+  --grid:       #143247;
   --disc-turn:  180deg;
-  --glide:      #B7F58B;
-  --glide-wash: rgba(183, 245, 139, 0.18);
+  --glide:      #7FD9A6;
+  --glide-wash: rgba(127, 217, 166, 0.16);
   --glide-fill: #edc96155;
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --paper-image: radial-gradient(140% 95% at 50% -12%,
-                   #F8F4EC 0%, #F0EBE0 44%, #E6DDCC 100%);
-  --paper-read-image: radial-gradient(140% 95% at 50% -12%,
-                   #F2EDE3 0%, #EAE4D6 44%, #DFD5C1 100%);
-  --paper:      #F0EBE0;
-  --paper-read: #EAE4D6;
-  --panel:      #F7F3EA;
-  --ink:        #1F1C17;
-  --ink-soft:   #5A5346;
-  --rule:       #D5CDBB;
-  --gate:       #8A8069;
-  --accent:     #3B45A8;
+  --paper-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  --paper-size: 28px 28px;
+  --paper-read-image: none;
+  --paper:      #F4F6F2;
+  --paper-read: #EEF1EB;
+  --panel:      #FBFCF9;
+  --ink:        #15302F;
+  --ink-soft:   #566E6B;
+  --rule:       #C9D6CE;
+  --gate:       #7E9691;
+  --accent:     #13606E;
   --accent-ink: #FFFFFF;
-  --signal:     #8A4600;
+  --signal:     #C0472F;
   --danger:     #A3241C;
-  --highlight:  rgba(176, 116, 20, 0.22);
+  --highlight:  rgba(192, 71, 47, 0.20);
+  --grid:       #DDE6DD;
   --disc-turn:  0deg;
-  --glide:      #386C46;
-  --glide-wash: rgba(56, 108, 70, 0.16);
+  --glide:      #2F6B4F;
+  --glide-wash: rgba(47, 107, 79, 0.14);
   --glide-fill: #edc96155;
   color-scheme: light;
 }
@@ -215,6 +237,7 @@ body::before {
   z-index: -1;
   background-color: var(--paper);
   background-image: var(--paper-image);
+  background-size: var(--paper-size, auto);
   pointer-events: none;
 }
 
@@ -2252,3 +2275,146 @@ body[data-state="reading"]:not(.chrome-on) .session {
 @media (prefers-reduced-motion: reduce) {
   .guide-box { transition: none; }
 }
+
+
+/* 13. THE DRAWING LAYER =================================================== */
+
+/* What makes this a technical drawing rather than a colour scheme: the page
+   annotates itself. A dimension line measures the one number the reading
+   surface is built from, and a callout names what sits at the end of it.
+
+   The rule for everything in this section: an annotation must point at
+   something real and say something true. A leader line to a decorative
+   label is worse than no leader line, because it promises information and
+   then does not deliver any. --signal is the annotation colour, which is
+   consistent with what it has always meant — the anchor, and the thing the
+   drawing is pointing at is the anchor. */
+
+/* A dimension line: ticks at both ends, the measurement floating above the
+   middle, exactly as a drawing sets one. It spans 0 to --anchor because that
+   is the distance being measured. */
+.dim {
+  position: absolute;
+  left: 0;
+  width: var(--anchor);
+  top: 0.5rem;
+  height: 1px;
+  background: var(--signal);
+  opacity: 0.85;
+}
+.dim::before,
+.dim::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 7px;
+  background: var(--signal);
+}
+.dim::before { left: 0; }
+.dim::after { right: 0; }
+.dim i {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  font-family: var(--face-data);
+  font-size: var(--t-2xs);
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: var(--signal);
+  background: var(--paper);
+  padding: 0 var(--s1);
+  white-space: nowrap;
+}
+
+/* A callout: a short dashed leader dropping from the anchor to a label, the
+   way a drawing labels a part. */
+.callout {
+  position: absolute;
+  left: var(--anchor);
+  bottom: 0.25rem;
+  padding-left: var(--s3);
+  font-family: var(--face-data);
+  font-size: var(--t-2xs);
+  letter-spacing: 0.04em;
+  color: var(--signal);
+  white-space: nowrap;
+}
+.callout::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--s2);
+  border-top: 1px dashed var(--signal);
+}
+
+/* The hero stage has to give the dimension line and the callout room, and
+   become the positioning context they measure against. */
+.hero__stage.stage { position: relative; height: 11rem; }
+
+/* Narrow sheets cannot carry a dimension line and a callout at once without
+   the two colliding, and a drawing with overlapping annotations is a worse
+   drawing than one with fewer. The callout goes first. */
+@media (max-width: 34rem) {
+  .callout { display: none; }
+  .hero__stage.stage { height: 9.5rem; }
+}
+
+/* Reading clears the sheet: the grid, the dimension and the callout all go,
+   leaving the four elements §5.3 allows. */
+body[data-state="reading"] .dim,
+body[data-state="paused"] .dim,
+body[data-state="peek"] .dim,
+body[data-state="reading"] .callout,
+body[data-state="paused"] .callout,
+body[data-state="peek"] .callout { display: none; }
+
+/* ── the figure ─────────────────────────────────────────────────────────── */
+
+.figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.figure__lede {
+  font-family: var(--face-prose);
+  font-size: var(--t-md);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  max-width: 56ch;
+  text-wrap: pretty;
+}
+/* The drawing sits on the panel rather than the sheet, so the grid does not
+   show through the thing being drawn — a drawing is made ON paper, not out
+   of it. It scrolls rather than shrinking below its legible size: a diagram
+   squeezed to 320px is a diagram nobody can read. */
+.drawing {
+  margin: var(--s3) 0 0;
+  padding: var(--s4);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  overflow-x: auto;
+}
+.drawing svg { display: block; width: 100%; min-width: 34rem; height: auto; }
+
+.dw-text { font-family: var(--face-prose); font-size: 21px; fill: var(--ink); }
+.dw-path { stroke: var(--glide); stroke-width: 2; fill: none; }
+.dw-arrow { fill: var(--glide); }
+.dw-tick  { stroke: var(--glide); stroke-width: 1; opacity: 0.45; }
+.dw-dash  { stroke: var(--glide); stroke-width: 2; stroke-dasharray: 3 4; fill: none; }
+.dw-dim   { stroke: var(--signal); stroke-width: 1; fill: none; }
+/* The path it deliberately does not take, drawn faint so the absence is
+   legible. A drawing can show a rejected option; prose has to describe it. */
+.dw-ghost { stroke: var(--ink-soft); stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.4; fill: none; }
+.dw-anno {
+  font-family: var(--face-data);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  fill: var(--ink-soft);
+}
+.dw-anno--key { fill: var(--signal); }
+.dw-anno--no  { fill: var(--ink-soft); opacity: 0.75; }
