@@ -2367,12 +2367,19 @@ body[data-state="reading"]:not(.chrome-on) .session {
    dimension line drawn in the stage's coordinates pointed at empty paper
    while claiming to measure the anchor. §13's own rule is that an annotation
    must point at something real, and the only way to guarantee that here is to
-   measure in the same box --anchor is resolved against. */
+   measure in the same box --anchor is resolved against.
+
+   Both offsets are `n * var(--t-flash)`, never `n em`. The rails are placed at
+   50% ∓ 0.92em where 1em IS the flash, because .rail inherits the gate's
+   font-size — but .callout sets its own 11px mono, so an em there was 15px
+   instead of 65px and the label landed on top of the word it was labelling.
+   Naming the token instead of relying on inheritance makes both annotations
+   measure the same thing the rails do, whatever type they are set in. */
 .dim {
   position: absolute;
   left: 0;
   width: var(--anchor);
-  top: calc(50% - 1.42em);   /* just clear of the top rail at 50% - 0.92em */
+  top: calc(50% - 1.42 * var(--t-flash));
   height: 1px;
   background: var(--signal);
   opacity: 0.85;
@@ -2408,7 +2415,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
 .callout {
   position: absolute;
   left: var(--anchor);
-  top: calc(50% + 1.36em);   /* just clear of the bottom rail's 10px tail */
+  top: calc(50% + 1.36 * var(--t-flash));
   padding-left: var(--s3);
   font-family: var(--face-data);
   font-size: var(--t-2xs);
