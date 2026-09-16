@@ -89,11 +89,18 @@
        top: exactly what the extension does to an article. -->
   <section class="hero">
     <div class="hero__pitch">
-      <p class="eyebrow hero__kind"><span class="kind-dot" aria-hidden="true"></span>Free browser extension</p>
-      <h1 class="hero__title"><span class="mark" aria-hidden="true">↗</span>WordGlide</h1>
-      <p class="hero__thesis">A reading guide for the page you are already on. It leaves the
-        layout, the images, the links and the code exactly where they are, and glides a guide
-        through the words at the pace you set.</p>
+      <h1 class="hero__title">
+        <span class="hero__word">WordGlide<span class="hero__hand" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="var(--panel)" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 17V5a3 3 0 0 1 6 0v8a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v2a2 2 0 0 1 4 0v5c0 4-3 8-7 8h-8c-2.5 0-4-1-5.5-3L4 20a2.7 2.7 0 0 1 4-3.5l3 3.5Z"
+                  transform="translate(-1 0) scale(.97)"/>
+          </svg>
+        </span></span>
+      </h1>
+      <p class="hero__thesis">A free reading guide for the page you are already on. It leaves the
+        layout, the images, the links and the code exactly where they are, and glides through the
+        words at the pace you set.</p>
 
       <!-- TODO: the Chrome Web Store listing is not published yet. When it is,
            replace this <span> with <a class="btn btn--primary btn--store"
@@ -176,7 +183,7 @@
       </div>
 
       <p class="glide__foot">
-        <span class="glide__hint" id="glideKeys">Space plays · ← → step a word · click a word to start there</span>
+        <span class="glide__hint" id="glideKeys">Space plays. Arrow keys step a word. Click any word to start there.</span>
         <span class="glide__hint data" id="glideStatus"></span>
       </p>
     </div>
@@ -286,7 +293,7 @@
         </tr>
       </tbody>
     </table>
-    <p class="versus__note"><a href="/">Open RSVP Reader →</a></p>
+    <p class="versus__note"><a href="/">Open RSVP Reader</a></p>
   </section>
 
   <!-- ══ INSTALL ═════════════════════════════════════════════════════════ -->
@@ -296,8 +303,8 @@
     <div class="install__grid">
       <div class="install__col">
         <h3>The easy way</h3>
-        <p>The Chrome Web Store listing is on its way: one click, automatic updates, Chrome and
-          Brave both.</p>
+        <p>One click, automatic updates, Chrome and Brave both — as soon as the listing is
+          published.</p>
         <p class="cta">
           <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
             <span class="btn__store-mark" aria-hidden="true">

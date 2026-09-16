@@ -1686,10 +1686,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
 
 /* The extension's own colour, naming what the other destination is. */
 .nav__tag {
-  font-family: var(--face-data);
   font-size: var(--t-2xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--glide);
   padding: 2px var(--s2);
   border-radius: var(--r-pill);
@@ -1734,19 +1731,6 @@ body[data-state="reading"]:not(.chrome-on) .session {
 .wordmark--link { color: inherit; text-decoration: none; }
 .wordmark--link:hover { color: var(--accent); }
 
-/* The one place a product's own colour touches the page chrome: a 7px dot
-   before its eyebrow. Small on purpose — the demonstration is where the
-   colour is meant to live. */
-.kind-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: var(--s2);
-  border-radius: var(--r-pill);
-  background: var(--kind, var(--accent));
-  vertical-align: 0.05em;
-}
-.hero__kind  { --kind: var(--glide); }
 
 
 /* ── product page: the hero ─────────────────────────────────────────────── */
@@ -1762,32 +1746,53 @@ body[data-state="reading"]:not(.chrome-on) .session {
 }
 .hero__pitch { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
 .hero__demo { min-width: 0; }
+/* The page's title, being read by the thing the page is selling: the wordmark
+   sits on a guide underline with the extension's own hand at the end of it,
+   exactly where the cursor would be a moment after it started. It is the most
+   characteristic image in this product's world, it is drawn with the
+   product's own geometry, and it is the only flourish on the page — the
+   demonstration does the rest of the arguing, so everything around it stays
+   quiet. Static: the hand marks a position, it does not animate across a
+   heading while you are trying to read it. */
 .hero__title {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
   font-family: var(--face-prose);
   font-size: var(--t-hero);
   font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-}
-/* The extension's own arrow, in its own colour. Small: the product is a
-   guide, not a badge. */
-.mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--r-pill);
-  background: var(--glide-wash);
-  color: var(--glide);
-  font-family: var(--face-flash);
-  font-size: var(--t-xl);
   line-height: 1;
+  letter-spacing: -0.02em;
+  /* room for the hand, which hangs below the underline out of flow */
+  padding-bottom: 0.42em;
 }
+/* inline-block so the underline and the hand measure the word, not the line */
+.hero__word {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.16em;
+}
+/* The guide, drawn under the word the way the extension draws it: 2px, the
+   glide colour, running the width of the text and no further. */
+.hero__word::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--glide);
+}
+/* Out of flow, so the mark can sit exactly where the cursor would without
+   any chance of disturbing the heading it belongs to. The tip rests on the
+   underline at the end of the word — one moment after the guide set off. */
+.hero__hand {
+  position: absolute;
+  right: -0.08em;
+  top: 100%;
+  margin-top: -0.04em;
+  width: 0.5em;
+  height: 0.5em;
+  color: var(--glide);
+  filter: drop-shadow(0 1px 1px #193b3826);
+}
+.hero__hand svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .hero__thesis {
   font-size: var(--t-lg);
   line-height: 1.5;
@@ -1820,15 +1825,12 @@ body[data-state="reading"]:not(.chrome-on) .session {
   transform: none;
 }
 .btn--store.is-pending:hover { filter: none; }
+/* Plain words beside the button, not a badge. A dashed pill with tracked-out
+   capitals is decoration standing in for the one thing that actually needs
+   saying, which is that you cannot click this yet. */
 .cta__soon {
-  font-family: var(--face-data);
-  font-size: var(--t-2xs);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: var(--t-sm);
   color: var(--ink-soft);
-  padding: var(--s1) var(--s2);
-  border: 1px dashed var(--rule);
-  border-radius: var(--r1);
 }
 .cta__alt {
   font-size: var(--t-sm);
@@ -1856,10 +1858,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
 }
 .glance__list > div { display: flex; flex-direction: column; gap: var(--s1); }
 .glance__list dt {
-  font-family: var(--face-data);
-  font-size: var(--t-2xs);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: var(--t-sm);
   color: var(--ink-soft);
 }
 .glance__list dd {
@@ -1940,11 +1939,9 @@ body[data-state="reading"]:not(.chrome-on) .session {
 .versus__table tr:last-child th,
 .versus__table tr:last-child td { border-bottom: 0; }
 .versus__table thead th {
-  font-family: var(--face-data);
-  font-size: var(--t-2xs);
+  font-family: var(--face-prose);
+  font-size: var(--t-sm);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--ink-soft);
   white-space: nowrap;
 }

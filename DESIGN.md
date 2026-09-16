@@ -551,7 +551,40 @@ It is a product page, not an essay: the pitch, the live demo and the button are 
 the detail is eight short features on a hairline each, and the comparison is five rows. Roughly
 twelve hundred words of prose became four hundred without dropping anything true.
 
-### 9.3 Two signals, each confined to its product
+### 9.3 The design pass, and what it removed
+
+A later review against a list of generated-design tells found four of them on this page, all
+introduced with it rather than inherited from the reader:
+
+- a tracked-out eyebrow label above the `<h1>`, naming what the heading already named;
+- a circular badge beside the heading;
+- meta strings joined with middle dots (`space play · ← → word · click a word`);
+- an arrow appended to link text (`Open RSVP Reader →`);
+- a dashed, tracked-out *COMING SOON* pill doing the one job that needed plain words.
+
+All five are gone. Each was chrome that would have fitted any subject, which is the definition of
+the problem — none of them said anything about *this* product.
+
+What stayed, deliberately: the mono uppercase subheads on `.feature h3` and `.install__col h3`.
+They are the same idiom as the reader's own `.about h3`, which §3 chose on purpose ("subheads are
+the utility face: they label sections of a document the way the readouts label the instrument"),
+and diverging here would have made the two pages read as two sites. The project's existing system
+outranks a general rule about capitals.
+
+What replaced the badge is the page's one flourish, and it comes from the subject rather than from
+a kit: **the wordmark is read by the product**. `WordGlide` sits on a 2px `--glide` underline the
+width of the word, with the extension's own hand — same path, same geometry as `guide.ts` — resting
+at the end of it, exactly where the cursor would be a moment after setting off. The mark is
+absolutely positioned out of flow, so it can sit precisely where the guide would without any chance
+of disturbing the heading, and it is `aria-hidden`, so the accessible name is `WordGlide`.
+
+It does not move. A heading that animates while you are trying to read it is an effect; a guide
+resting where it would have got to is an argument.
+
+Everything else on the page got quieter to pay for it. That is the whole budget: one bold element,
+the demonstration beside it, and nothing else asking for attention.
+
+### 9.4 Two signals, each confined to its product
 
 `--glide` is the extension's real guide colour, not a re-tint: `#386c46` on light grounds and
 `#B7F58B` on dark, which is exactly what `wordglide/src/theme.ts` picks when it composites the
@@ -569,7 +602,7 @@ surface. On `/wordglide` each product's colour appears in exactly two places: th
 colour on both pages, so a tinted button never competes with a demonstration for the eye — spend
 the boldness in one place and keep everything around it quiet.
 
-### 9.4 The demonstration
+### 9.5 The demonstration
 
 The page reimplements nothing. `glide-demo.js` runs on the extension's own numbers, so the
 demonstration and the product cannot disagree about how the product behaves.
@@ -602,7 +635,7 @@ Timing and geometry are the extension's, taken from its source rather than eyeba
 The cursor carries no CSS transition: the sweep is driven frame by frame off the reading clock, the
 way `guide.ts` drives it. A transition there would be a second, slower clock fighting the first.
 
-### 9.5 The store button
+### 9.6 The store button
 
 The Chrome Web Store listing does not exist yet. The button is styled as the primary action —
 because that is what it will be — but ships as a `<span role="link" aria-disabled="true">` with a
@@ -614,7 +647,7 @@ that every one is *either* a real `<a href>` *or* plainly marked pending, and th
 with each other — flipping one at launch and forgetting the other is exactly how a dead CTA
 survives a release.
 
-### 9.6 Motion, and when it does not run
+### 9.7 Motion, and when it does not run
 
 The demo starts itself once, when it first scrolls into view, and never again. Leaving the
 viewport pauses it; returning does **not** resume it. The extension refuses to resume itself after
@@ -624,7 +657,7 @@ Under `prefers-reduced-motion: reduce` it does not auto-run and does not interpo
 renders on the opening word, the box transition is removed, and every control — play, mode, speed, the arrow keys, click-a-word — still works. Reduced
 motion means no unrequested animation, not no product.
 
-### 9.7 Structure and restraint
+### 9.8 Structure and restraint
 
 Borders, fills, radii and shadows are spent by role, not stamped on everything. The only filled surfaces on the page are the demonstration panel — which stands for a page being
 read — and the `glance` band, which is a readout rather than prose. The eight features are separated by a
@@ -637,7 +670,7 @@ visitor cares about. Below 560px the table stops
 being a table and becomes two labelled readings per row — three columns at 360px is four words a
 line.
 
-### 9.8 Accessibility
+### 9.9 Accessibility
 
 - The demo prose is the content, not a decoration: it is never `aria-hidden`, unlike the reader's
   stage. Only `#glideLayer` is.
