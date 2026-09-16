@@ -476,14 +476,19 @@ body[data-state="finished"] .topbar { display: none; }
 @media (min-width: 64rem) {
   .view-idle {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     column-gap: var(--s8);
     row-gap: var(--s6);
     align-items: start;
   }
-  .console  { grid-column: 1; grid-row: 1; }
-  .library  { grid-column: 2; grid-row: 1; }
-  .idle-footer,
+  /* The gate spans the sheet. It is the one thing here that is better for
+     being wide — the dimension line has a real distance to measure, and the
+     flash has room to run — and giving the console the full width stops the
+     second column being mostly empty, which is what widening the page bought
+     on its own. */
+  .console { grid-column: 1 / -1; }
+  .idle-footer { grid-column: 1; grid-row: 2; }
+  .library { grid-column: 2; grid-row: 2; }
   .about { grid-column: 1 / -1; }
 }
 
@@ -810,6 +815,7 @@ body[data-state="reading"]:not(.chrome-on) .stage { cursor: none; }
   top: 0;
   white-space: pre;
   text-align: right;
+  color: var(--ink);
 }
 .post {
   position: absolute;
@@ -817,6 +823,7 @@ body[data-state="reading"]:not(.chrome-on) .stage { cursor: none; }
   top: 0;
   white-space: pre;
   text-align: left;
+  color: var(--ink);
 }
 .flash--quote { font-family: var(--face-prose); font-style: italic; }
 
@@ -1899,9 +1906,12 @@ body[data-state="reading"]:not(.chrome-on) .session {
    it will be, but it is a <span role="link" aria-disabled>, not an <a>: there
    is nowhere to send anybody yet, and a button that goes nowhere is worse
    than one that says so. */
+/* Not "disabled" — not yet. At 0.55 the fill went grey and the button read
+   as broken; it now keeps its colour and says what it is in words beside it,
+   which is the only thing that was ever load-bearing here. */
 .btn--store.is-pending {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.8;
   transform: none;
 }
 .btn--store.is-pending:hover { filter: none; }
@@ -1909,8 +1919,10 @@ body[data-state="reading"]:not(.chrome-on) .session {
    capitals is decoration standing in for the one thing that actually needs
    saying, which is that you cannot click this yet. */
 .cta__soon {
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
+  color: var(--signal);
+  white-space: nowrap;
 }
 .cta__alt {
   font-size: var(--t-sm);
@@ -2350,11 +2362,14 @@ body[data-state="reading"]:not(.chrome-on) .session {
 /* A dimension line: ticks at both ends, the measurement floating above the
    middle, exactly as a drawing sets one. It spans 0 to --anchor because that
    is the distance being measured. */
+/* Tied to the gate, not floating above it: the dimension sits just clear of
+   the top rail, which is where a drawing puts the measurement of a feature —
+   against the feature. Floating in the corner it read as debris. */
 .dim {
   position: absolute;
   left: 0;
   width: var(--anchor);
-  top: 0.5rem;
+  top: calc(50% - 3.1em);
   height: 1px;
   background: var(--signal);
   opacity: 0.85;
@@ -2390,7 +2405,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
 .callout {
   position: absolute;
   left: var(--anchor);
-  bottom: 0.25rem;
+  top: calc(50% + 2.2em);
   padding-left: var(--s3);
   font-family: var(--face-data);
   font-size: var(--t-2xs);
