@@ -99,8 +99,9 @@ obvious and then say which one you want:
 | Speed | 100–1000 wpm | 60–1000 wpm |
 | Best for | a long document you only want to read | a page you also need to *use* |
 
-Its page is a product page, not an essay: the pitch, the live demo and the button are in the first
-frame, the detail is a grid of eight short features, and the Chrome Web Store button ships as an
+Its page is a product page, not an essay: the live demo leads at full width, then the name, the
+sentence and the button; the detail is a grid of eight short features, and the Chrome Web Store
+button ships as an
 `aria-disabled` span with a *Coming soon* badge until the listing exists — a primary call to action
 that goes nowhere is worse than one that says so. When the listing lands, two `<span>`s become
 `<a href>`s; the test fails if only one of them does.
@@ -111,10 +112,18 @@ same serif, same real words-per-minute clock, opposite motion — and it is driv
 extension's own numbers, read out of `wordglide/src/core.ts` and `src/guide.ts` rather than
 invented for the web page. If those ever drift, `public/js/wordglide.js` is the copy that is wrong.
 
-`--glide` is that page's signal colour and the only hue on the site that is neither the indigo
-accent nor the amber anchor. It is confined to `/wordglide`; `test/wordglide.mjs` fails if the page
-ever reaches for `--signal`, because the reader's whole direction depends on amber meaning "the
-anchor, and nothing else".
+The site is themed in the extension's own colours, not in an approximation of them: `#386c46` is
+`core.ts`'s `palette.green`, `#b7f58b` is what `theme.ts` swaps the guide to the moment the surface
+under it goes dark, and `#edc961` is the fill `guide.ts` paints on the word being read. Green is the
+instrument and amber is where your eye is being sent — which is the argument the extension makes
+with a guide and a lit word, and the one the reader makes with a still pivot. `test/wordglide.mjs`
+fails if the product page ever paints the guide in `--signal`, because the reader's direction
+depends on amber meaning "the anchor, and nothing else".
+
+The demonstration runs the extension's **dot** rather than its default hand, in `palette.red`, with
+the fading trail from `guide.ts` behind it — 12/32 of the cursor size, 30% opacity, 180ms, sixteen
+alive at most, cleared at a line return. The hand is what the extension opens on; the dot is the
+shape that shows the motion.
 
 ---
 
@@ -130,6 +139,7 @@ anchor, and nothing else".
     public/js/wordglide.js  controls around the guide demonstration
     public/js/glide-demo.js the guide itself, on the extension's own timings
     public/js/theme.js      the session theme control, shared by both pages
+    public/js/cursor.js     the front page's pointer: the guide dot, borrowed for the mouse
     test/                tokenize · boot · wordglide (offline) · pinning · smoke (network)
 
 Zero framework, no build step, no bundler: native ES modules served as static files, plus one

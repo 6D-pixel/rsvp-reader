@@ -147,55 +147,25 @@
       <span>Drag that to your bookmarks bar to read whatever you are on.</span>
     </footer>
 
-    <!-- Below the fold. Real prose, because a single-page app is otherwise
-         almost entirely unindexable — and because these are the questions
-         people actually arrive with. -->
+    <!-- Below the fold, and short. A single-page app is otherwise close to
+         unindexable, so something has to be here in real markup — but it is
+         three paragraphs, not the seven-heading manual this was. The product
+         is running at the top of the page; this only has to answer what it is,
+         what the hairlines are for, and where the data goes. -->
     <section class="about band" aria-labelledby="aboutHeading">
       <h2 id="aboutHeading">What this is</h2>
-      <p>RSVP Reader is a free speed-reading tool. Paste the link to an article and it
-        fetches the text, strips the navigation and ads, and presents it one flash at a
-        time — so your eyes stop moving and the words come to you instead.</p>
-      <p>RSVP stands for <em>rapid serial visual presentation</em>. Ordinary reading spends a
-        surprising share of its time on saccades, the small jumps your eyes make between
-        words. Hold the words in one place and that cost disappears, which is why most
-        people read comfortably faster this way after a few minutes of practice.</p>
-
-      <h3>Several words per flash, not one</h3>
-      <p>Most RSVP tools show a single word at a time. This one shows up to four, grouped so
-        a group never straddles a sentence boundary. Short function words ride along with
-        the word they belong to, which reads far more naturally than metering them out
-        one by one.</p>
-
-      <h3>A focus point that never moves</h3>
-      <p>One letter in each flash is marked in amber and pinned to the same column for the
-        whole session. That column is the only thing your eye has to hold. Two hairlines
-        above and below mark it, so the anchor is still visible between flashes.</p>
-
-      <h3>Follow along in the full text</h3>
-      <p>Speed reading fails when you lose the thread and have no cheap way back. Press
-        <strong>Read as text</strong> for the whole article as ordinary prose, with a
-        highlight that moves through it at the same words-per-minute setting. Press play
-        to follow along, or just read normally and pick the flash reader back up wherever
-        the highlight reached.</p>
-
-      <h3>Built for long documents</h3>
-      <p>A specification or a long report runs to thousands of words and will not finish in
-        one sitting. Progress is segmented by section, your position is remembered per
-        article, and anything you start appears under <em>Continue reading</em> with the
-        section you got to.</p>
-
-      <h3>Speed, and what to expect</h3>
-      <p>The range runs from 100 to 1000 words per minute; the default is 350, roughly
-        average reading pace. Most people find 400–600 comfortable for familiar material
-        and drop back for dense or technical text. Punctuation gets a longer beat,
-        headings are held still rather than flashed, and code blocks are skipped rather
-        than shown a word at a time.</p>
-
-      <h3>Privacy</h3>
-      <p>No account, no tracking, no analytics. Articles are fetched by the site's own
-        server so your browser never contacts the source directly. Your reading position
-        and preferences are stored locally in your own browser and are never sent
-        anywhere.</p>
+      <p>A free speed reader. Paste a link and it fetches the article, strips the navigation
+        and the ads, and flashes it a few words at a time — up to four, grouped so a group
+        never straddles a sentence. Your eyes stop travelling and the words come to you.</p>
+      <p>One letter of every flash is pinned to the column those two hairlines mark, and it
+        stays there for the whole session: that column is the only thing your eye has to
+        hold. Speed runs from 100 to 1000 words per minute, and punctuation gets a longer
+        beat. Lose the thread and <strong>Read as text</strong> gives you the article as
+        ordinary prose with a highlight moving through it at the same pace — read normally
+        for a while, then pick the flash reader back up where the highlight got to.</p>
+      <p>No account, no tracking, no analytics. Articles are fetched by this site's own
+        server, so your browser never contacts the source directly, and your position and
+        settings stay in your own browser.</p>
     </section>
 
   </section>
@@ -386,5 +356,9 @@
 </template>
 
 <script type="module" src="/js/main.js"></script>
+<!-- The pointer. Separate from the reader on purpose: if it fails to load,
+     or the browser has no fine pointer, or reduced motion is on, the page is
+     exactly what it was and nothing in app.js knows the difference. -->
+<script type="module" src="/js/cursor.js"></script>
 </body>
 </html>

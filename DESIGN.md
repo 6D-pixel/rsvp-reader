@@ -491,10 +491,15 @@ See the returned inventory. Two invariants the implementer must not break:
 
 ---
 
-## 9. Cool slate — the current direction
+## 9. Cool slate — the pass that fixed the gate
+
+> **Superseded by §10 for colour.** The shape this pass settled — flat ground, alternating bands,
+> demonstration first on both pages, 17px body — is still the design. Only the hues moved, and
+> §10 says where to. §9.1 is kept in full because it is the record of a live product bug and the
+> recipe for catching it again.
 
 Replaces the Blueprint pass, which replaced the warm-paper original. Specified with the client
-before any code this time, which is why it is the one that stuck.
+before any code this time, which is why the shape stuck.
 
 | | |
 |---|---|
@@ -529,9 +534,10 @@ Math.abs(pivotGlyphRect.left - railRect.left)  // must be < 3; was 133.1
 flashRect.height                                // ~53 at 48px type; was 158
 ```
 
-### 9.2 Colour
+### 9.2 Colour — superseded, see §10.2
 
-Four theme blocks, as always. `--paper-alt` is new and carries the second band.
+Four theme blocks, as always. `--paper-alt` is new and carries the second band. The values below
+are the slate set; §10.2 has the green one that replaced it.
 
 | Token | Light | Dark | On `--paper` |
 |---|---|---|---|
@@ -619,3 +625,137 @@ have been caught by reading the CSS:
 - `#glideStatus` is a plain readout, deliberately not a live region — it changes up to sixteen
   times a second.
 - The nav fits at 360px with 8px clear of the session disc, measured.
+
+
+## 10. The extension's green — the current direction
+
+The client asked for the site to be themed in the colours the extension actually uses, for the
+demonstration to run the red dot instead of the hand, for the *Get it* section to be fixed, and for
+the reader's page to stop explaining itself at length and do something enjoyable instead.
+
+None of the colours below were picked to look like the extension. They are read out of
+`wordglide/src` and pasted:
+
+| From | Value | Where it lands here |
+|---|---|---|
+| `core.ts` `palette.green` | `#386c46` | `--accent`, `--glide` (light) |
+| `theme.ts` dark-surface guide | `#b7f58b` | `--accent`, `--glide` (dark) |
+| `guide.ts` `.fragment` fill | `#edc961` | `--signal` (dark), `--glide-fill` |
+| `guide.ts` cursor fill | `#fffdf5` | `--panel` (light) |
+| `core.ts` `palette.red` | `#dc2626` | `--dot` |
+
+### 10.1 Why green is the instrument and amber is the destination
+
+The extension draws a green guide and lights the word under it in amber. That is a complete
+argument about attention — *this is the thing moving, that is the thing to look at* — and it is
+the same argument the reader makes with a still amber pivot in a cool frame. One palette says both,
+so one palette is what both pages get. §1's rule is unchanged and is now true of two products:
+**when you see warm, you are looking at the thing your eye is being sent to.**
+
+The green is the reader's accent too, so the two products stopped being colour-coded. The nav and
+the `.versus` table still name which is which, and the demonstration's red dot is the only mark on
+either page that is neither green nor amber — which is the point of it.
+
+### 10.2 Colour
+
+| Token | Light | Dark | On `--paper` (light / dark) |
+|---|---|---|---|
+| `--paper` | `#F7F9F4` | `#0E1310` | the ground |
+| `--paper-alt` | `#EAEEE4` | `#151B16` | the band |
+| `--panel` | `#FFFDF5` | `#1A221B` | input, demo surface, the one card |
+| `--ink` | `#18251B` | `#E7EFE4` | 15.0 / 16.0 |
+| `--ink-soft` | `#4F5C50` | `#98A796` | 6.7 / 7.4 |
+| `--accent` | `#386C46` | `#B7F58B` | 5.8 / 14.7 |
+| `--signal` | `#9A5B06` | `#EDC961` | 5.1 / 11.7 |
+| `--glide` | `#386C46` | `#B7F58B` | 5.8 / 14.7 |
+| `--dot` | `#DC2626` | `#DC2626` | 4.7 / 3.4 on `--panel` |
+| `--gate` | `#7B8C7C` | `#7E8F7D` | 3.4 / 5.5 — a graphic, 3:1 floor |
+
+`--dot` is the one value that does not adapt, and deliberately: `theme.ts` only re-picks the guide
+colour in `auto` mode, and red is an explicit choice, so the extension paints `#dc2626` on a dark
+article too. 3.4:1 on the dark panel clears the 3:1 floor for a non-text graphic. Flattering it
+would be the demo lying about the product.
+
+Dark is not the light set dimmed. `theme.ts` reads the surface it is about to draw on and swaps
+the guide to `#b7f58b` the moment that surface goes dark; the stylesheet does the same thing at
+the same value, so the site and the extension change colour together and for the same reason.
+
+### 10.3 The demonstration runs the dot, and the dot leaves a trail
+
+`cursorIcon('dot')` is one circle filling a 32-unit viewBox, and `sweep()` anchors it by its
+horizontal centre and its **top** edge, so it hangs one pixel under the word rather than sitting on
+the baseline. The hand is the extension's default shape; the dot is the one worth showing, because
+it is the only shape that leaves a trail — and the trail is the thing the client actually asked
+about when they said *"see how it is animated."*
+
+The trail is `guide.ts`'s, arithmetic included:
+
+| | |
+|---|---|
+| Mark diameter | cursor size × 12/32 |
+| Fade | 30% → 0, 180ms, linear, `forwards` |
+| Alive at once | 16 maximum |
+| Dropped when | same line (within 4px), moving right, step under 80px |
+| Cleared on | a line return, a pause, a mode change, a jump to another word |
+
+Two things differ from the extension and both are stated where they are set: the colour comes from
+CSS rather than an inline style, so the dot and its trail follow the theme together; and the demo
+runs a 14px dot rather than the popup's 24px default, because its prose is set at `--t-lg` to be
+read across a room. 14 is inside the 1–30 range `core.ts` clamps a dot to, so it is a setting,
+not a liberty.
+
+### 10.4 *Get it* — a grid container ate the sentences
+
+The client's screenshot showed `github.com/6D-pixel/wordglide` overprinting the word *then*,
+`chrome://extensions` overprinting *or*, and `npm install && npm run build` broken one word per
+line, all inside a column about 24px wide.
+
+`.steps li` was `display: grid` with `grid-template-columns: 1.5rem 1fr`. **A grid container makes
+a grid item of every child**, and the children of a step are the `<a>`, the `<code>` and the
+`<strong>` inside its sentence — each one was promoted out of the text, dropped into the next free
+track, and overflowed straight across the words beside it. Contiguous runs of text became anonymous
+grid items and landed in the other track. The ordinal is positioned out of flow now and the
+sentence stays a sentence.
+
+The second half of *"this section does not look good"* was a 600px void: two equal columns, one
+holding a button and two lines, the other holding five steps. They were never equal. The store
+button leads in a card at full width and the steps follow underneath, and the card wraps on its own
+where the sentence and the button stop fitting side by side rather than at a guessed breakpoint.
+
+### 10.5 The reader's page says less, and does more
+
+*"We don't need to write a big explanation for what this is."* `.about` went from seven headed
+sections and roughly 640 words to three paragraphs and about 240: what it is, what the hairlines
+are for, where the data goes. Enough real markup that a single-page app is still indexable, which
+is the only reason the section exists. `.about h3` went with it — chapter headings over one
+paragraph each.
+
+In its place, `js/cursor.js`: the front page replaces the mouse cursor with the extension's dot and
+its trail. It is the honest version of the joke, because both products are the same idea — something
+small and moving that your eye can follow — and the cursor can say so without another paragraph.
+Over anything clickable the dot opens into the extension's **outline** mode: same colour, hollow,
+big enough to ring what it is pointing at.
+
+Four refusals, all measured:
+
+- no fine pointer, no cursor — a touch screen has none to replace.
+- `prefers-reduced-motion` mounts nothing at all; the native arrow is back.
+- it lives in the idle states only. Load a document and the native cursor returns, because from
+  that point the page is an instrument. §6 already hides the cursor over the stage while words
+  are flashing and that rule has to keep winning.
+- text fields keep the I-beam. Specificity does it — `body.has-pointer *` is (0,1,1) and beats
+  every single-class `cursor:` in the sheet, and the input rule is the same weight and comes
+  after. No `!important` anywhere.
+
+`/wordglide` does not load it. Two red dots on the page that is about a red dot would be one too
+many.
+
+### 10.6 Measured, not assumed
+
+- Pivot against the anchor rail: **0.0px** at 1512, 390 and 360px; flash box one line tall.
+- Horizontal overflow 0px on both pages, both themes, at 1440 and 390.
+- Trail alive: 11–12 marks steadily, dropping to 1 at a line return and refilling — which is the
+  clear-on-line-return rule, observed rather than asserted.
+- The pointer: 14 behavioural checks, including reduced motion and a touch context mounting
+  nothing, and the native cursor returning the moment `data-state` leaves idle.
+- No console errors on either page in either theme.

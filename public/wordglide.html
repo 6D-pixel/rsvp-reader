@@ -94,6 +94,9 @@
       <div class="glide__page" id="glidePage" tabindex="0" role="group"
            aria-labelledby="demoHeading" aria-describedby="glideKeys">
         <div class="glide__layer" aria-hidden="true">
+          <!-- The trail is painted under the dot, so it reads as something the
+               dot left behind rather than something it is dragging. -->
+          <span class="guide-trail"></span>
           <span class="guide-cursor" hidden></span>
           <span class="guide-box" hidden></span>
         </div>
@@ -345,38 +348,39 @@
   <section class="install band" aria-labelledby="installHeading">
     <h2 class="section-title" id="installHeading">Get it</h2>
 
-    <div class="install__grid">
-      <div class="install__col">
-        <h3>The easy way</h3>
-        <p>One click, automatic updates, Chrome and Brave both — as soon as the listing is
-          published.</p>
-        <p class="cta">
-          <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
-            <span class="btn__store-mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-              </svg>
-            </span>
-            Get it on the Chrome Web Store
+    <!-- The store listing and the five commands are not two equal columns:
+         one is a button, the other is a procedure. Side by side, the button's
+         column ran out after two lines and left a column of nothing beside the
+         steps. The button leads, the steps follow. -->
+    <div class="install__lead">
+      <p class="install__lead-copy">One click, automatic updates, Chrome and Brave both — as soon
+        as the listing is published.</p>
+      <p class="cta">
+        <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
+          <span class="btn__store-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
           </span>
-          <span class="cta__soon">Coming soon</span>
-        </p>
-      </div>
+          Get it on the Chrome Web Store
+        </span>
+        <span class="cta__soon">Coming soon</span>
+      </p>
+    </div>
 
-      <div class="install__col">
-        <h3>Today, from source</h3>
-        <p>Needs Node 22.18 or newer, once.</p>
-        <ol class="steps">
-          <li>Clone <a href="https://github.com/6D-pixel/wordglide">github.com/6D-pixel/wordglide</a>,
-            then <code>npm install &amp;&amp; npm run build</code>.</li>
-          <li>Open <code>chrome://extensions</code> — or <code>brave://extensions</code>.</li>
-          <li>Turn on <strong>Developer mode</strong>.</li>
-          <li>Click <strong>Load unpacked</strong> and pick the <code>dist</code> folder.</li>
-          <li>Pin it, open an article, click it.</li>
-        </ol>
-      </div>
+    <div class="install__source">
+      <h3 class="install__h3">Or build it today</h3>
+      <p class="install__lede">Needs Node 22.18 or newer, once. It is the same extension.</p>
+      <ol class="steps">
+        <li>Clone <a href="https://github.com/6D-pixel/wordglide">github.com/6D-pixel/wordglide</a>,
+          then run <code>npm install &amp;&amp; npm run build</code>.</li>
+        <li>Open <code>chrome://extensions</code> — or <code>brave://extensions</code>.</li>
+        <li>Turn on <strong>Developer mode</strong>.</li>
+        <li>Click <strong>Load unpacked</strong> and pick the <code>dist</code> folder.</li>
+        <li>Pin it, open an article, click it.</li>
+      </ol>
     </div>
 
     <p class="install__note">The first time you open it, it offers a walkthrough that runs on the

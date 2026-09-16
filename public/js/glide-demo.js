@@ -14,7 +14,10 @@
                      next word's leading edge, driven off the reading clock
      box travel      min(130ms, duration * 0.3), 0 across a line break
      line settle     120ms held before the guide moves on the new line
-     hand anchor     x .394, y (1.94 - stroke * .485) / 32, tip 1px under text
+     dot anchor      x .5 (centre), y 0 (top edge), hung 1px under the text
+     trail           a dot dropped every frame the sweep runs right along one
+                     line; 12/32 of the cursor size, 30% opacity, 180ms fade,
+                     16 alive at most, cleared on a line return
 
    If those ever drift apart, this file is the copy that is wrong.
 
@@ -31,16 +34,25 @@ export const WPM_DEFAULT = 250;
 
 const SETTLE_MS = 120;
 
-/* The extension's default cursor, verbatim from src/guide.ts — same path,
-   same viewBox, same #fffdf5 fill and 2px stroke. */
-const HAND = '<svg viewBox="0 0 32 32" fill="#fffdf5" stroke="currentColor" stroke-width="2"'
-  + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-  + '<path d="M11 17V5a3 3 0 0 1 6 0v8a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v2a2 2 0 0 1 4 0v5c0'
-  + ' 4-3 8-7 8h-8c-2.5 0-4-1-5.5-3L4 20a2.7 2.7 0 0 1 4-3.5l3 3.5Z" transform="translate(-1 0)'
-  + ' scale(.97)"/></svg>';
+/* The dot, verbatim from cursorIcon('dot') in src/guide.ts: one circle filling
+   the 32-unit viewBox, filled with currentColor and carrying no stroke. The
+   hand is the extension's default; the dot is the one that shows the motion,
+   because it is the only shape that leaves a trail. */
+const DOT = '<svg viewBox="0 0 32 32" aria-hidden="true">'
+  + '<circle cx="16" cy="16" r="16" fill="currentColor"/></svg>';
 
-const HAND_ANCHOR_X = 0.394;
-const HAND_ANCHOR_Y = (1.94 - 2 * 0.485) / 32;
+/* guide.ts anchors the dot by its horizontal centre and its TOP edge, so it
+   hangs one pixel under the word instead of sitting on the baseline. */
+const DOT_ANCHOR_X = 0.5;
+const DOT_ANCHOR_Y = 0;
+
+/* guide.ts: dot diameter * 12 / 32, at most 16 alive, each fading for 180ms.
+   The gates on dropping one are the same three — same line within 4px, moving
+   right, under 80px in a step — so a line return and a click somewhere else
+   leave nothing smeared across the paragraph. */
+const TRAIL_SCALE = 12 / 32;
+const TRAIL_MAX = 16;
+const TRAIL_STEP = 80;
 
 const ABBREV = /^(?:mr|mrs|ms|dr|prof|sr|jr|st|vs|etc|eg|ie|e|g|i)$/i;
 
@@ -48,6 +60,7 @@ export function mountGlide(page, options = {}) {
   const layer = page.querySelector('.glide__layer');
   const cursor = page.querySelector('.guide-cursor');
   const box = page.querySelector('.guide-box');
+  const trail = page.querySelector('.guide-trail');
   const words = Array.from(page.querySelectorAll('.gw'));
   if (!layer || !cursor || !box || !words.length) return null;
 
@@ -57,7 +70,7 @@ export function mountGlide(page, options = {}) {
   const reduced = !!(window.matchMedia
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  cursor.innerHTML = HAND;   // ours, not page content — never user data
+  cursor.innerHTML = DOT;   // ours, not page content — never user data
 
   let geo = [];
   let idx = 0;
@@ -67,6 +80,7 @@ export function mountGlide(page, options = {}) {
   let raf = 0;
   let wordStart = 0;
   let started = false;
+  let lastDot = null;
 
   /* Trailing punctuation drives the pause, so it is read off the token the
      same way the extension reads it: the run of non-letters at the end. */
@@ -114,12 +128,43 @@ export function mountGlide(page, options = {}) {
     });
   }
 
+  function clearTrail() {
+    if (trail) while (trail.firstChild) trail.removeChild(trail.firstChild);
+    lastDot = null;
+  }
+
+  /* The trail is what the dot is for. guide.ts drops one at the position the
+     dot is LEAVING, every frame it sweeps, and lets each fade out over 180ms —
+     which is what turns a 250 wpm sweep into one motion instead of a marker
+     jumping word to word. Colour comes from CSS rather than being written in
+     here, so the dot and its trail follow the theme together; everything else
+     is guide.ts's arithmetic. */
+  function dropTrail(x, edge, animate) {
+    if (!trail || reduced) return;
+    const y = edge + cursorPx / 2;
+    const near = lastDot && Math.abs(y - lastDot.y) < 4;
+    if (animate && near && x > lastDot.x && x - lastDot.x < TRAIL_STEP) {
+      const d = cursorPx * TRAIL_SCALE;
+      const dot = document.createElement('i');
+      dot.className = 'trail-dot';
+      dot.style.width = `${d}px`;
+      dot.style.height = `${d}px`;
+      dot.style.transform = `translate3d(${lastDot.x - d / 2}px, ${y - d / 2}px, 0)`;
+      trail.append(dot);
+      dot.addEventListener('animationend', () => dot.remove(), { once: true });
+      while (trail.childElementCount > TRAIL_MAX) trail.firstElementChild.remove();
+    } else if (!animate || (lastDot && !near)) {
+      clearTrail();
+    }
+    lastDot = { x, y };
+  }
+
   /* Draw only. Never called with a side effect on the prose. */
-  function draw(progress) {
+  function draw(progress, animate = true) {
     const g = geo[idx];
     cursor.hidden = mode !== 'cursor';
     box.hidden = mode === 'cursor';
-    if (mode !== 'cursor') box.dataset.mode = mode;
+    if (mode !== 'cursor') { box.dataset.mode = mode; clearTrail(); }
     if (!g || (!g.w && !g.h)) return;   // no layout yet, or a DOM without one
 
     if (mode === 'cursor') {
@@ -129,10 +174,11 @@ export function mountGlide(page, options = {}) {
       const to = (next && sameLine(idx, idx + 1) && next.x >= g.x + g.w) ? next.x : g.x + g.w;
       const x = g.x + (to - g.x) * (reduced ? 0 : progress);
       const edge = g.y + g.h + 1;
+      dropTrail(x, edge, animate);
       cursor.style.width = `${cursorPx}px`;
       cursor.style.height = `${cursorPx}px`;
-      cursor.style.transform = `translate3d(${x - cursorPx * HAND_ANCHOR_X}px, `
-        + `${edge - cursorPx * HAND_ANCHOR_Y}px, 0)`;
+      cursor.style.transform = `translate3d(${x - cursorPx * DOT_ANCHOR_X}px, `
+        + `${edge - cursorPx * DOT_ANCHOR_Y}px, 0)`;
       return;
     }
 
@@ -172,7 +218,7 @@ export function mountGlide(page, options = {}) {
     idx = Math.max(0, Math.min(words.length - 1, i));
     if (!keepClock) wordStart = performance.now();
     box.style.transitionDuration = travelFor(idx) ? `${travelFor(idx)}ms` : '0ms';
-    draw(0);
+    draw(0, keepClock === true);
     options.onWord?.(idx, words.length);
   }
 
@@ -181,14 +227,16 @@ export function mountGlide(page, options = {}) {
     if (playing) {
       wordStart = performance.now();
       if (!raf && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(frame);
-    } else if (raf) {
-      cancelAnimationFrame(raf);
-      raf = 0;
+    } else {
+      // guide.ts freezes the same way: the trail is motion, and a paused guide
+      // is not moving. Leaving it up would draw a tail behind a still dot.
+      clearTrail();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
     }
     options.onPlaying?.(playing);
   }
 
-  const reflow = () => { measure(); draw(0); };
+  const reflow = () => { measure(); draw(0, false); };
 
   measure();
   goTo(0);
@@ -230,7 +278,7 @@ export function mountGlide(page, options = {}) {
       goTo(next < 0 ? words.length - 1 : next >= words.length ? 0 : next);
     },
     goTo: (i) => goTo(i),
-    setMode(next) { mode = next; draw(0); },
+    setMode(next) { mode = next; clearTrail(); draw(0, false); },
     setWpm(next) {
       wpm = Math.max(WPM_MIN, Math.min(WPM_MAX, next));
       box.style.transitionDuration = travelFor(idx) ? `${travelFor(idx)}ms` : '0ms';

@@ -90,8 +90,18 @@ check('clicking a word moves the guide to it',
 
 const cursor = dom.document.querySelector('.guide-cursor');
 const box = dom.document.querySelector('.guide-box');
+const trailLayer = dom.document.querySelector('.guide-trail');
 check('the guide is drawn outside the prose',
   !cursor.closest('.glide__prose') && !box.closest('.glide__prose'));
+check('the trail is drawn outside the prose too',
+  trailLayer !== null && !trailLayer.closest('.glide__prose'));
+
+// The shape is load-bearing: the trail is what shows the motion, and the hand
+// does not leave one. Swapping the icon back would quietly remove the whole
+// reason this demo runs a cursor at all.
+check('the demo runs the extension dot, not its default hand',
+  /<circle[^>]*r="16"/.test(cursor.innerHTML) && !/M11 17V5/.test(cursor.innerHTML),
+  cursor.innerHTML.slice(0, 60));
 check('driving the guide leaves the prose identical',
   flat([...dom.document.querySelectorAll('.glide__prose')]).join(' | ') === proseBefore.join(' | '));
 check('no word carries a class or style the demo added',
@@ -221,6 +231,7 @@ const blocks = [
 ];
 for (const [label, re] of blocks) {
   check(`--glide is defined under ${label}`, /--glide:\s*#/i.test(re.exec(css)?.[0] || ''));
+  check(`--dot is defined under ${label}`, /--dot:\s*#/i.test(re.exec(css)?.[0] || ''));
 }
 
 // The reader's direction survives only while --signal means "the anchor, and
@@ -232,6 +243,26 @@ check('the guide never borrows the reader anchor colour',
   !/\.guide-[a-z]+[^{]*\{[^}]*var\(--signal\)/.test(section12));
 check('the guide is pointer-transparent, like the extension overlay',
   /\.glide__layer \{[^}]*pointer-events:\s*none/.test(section12));
+
+// A grid or flex container makes an item of every child, and the children of an
+// install step are the <a>, the <code> and the <strong> inside its sentence.
+// That shipped: each one was promoted out of the text into the 1.5rem ordinal
+// track and overprinted the words beside it. The ordinal is out of flow now.
+check('an install step is not a grid or flex container',
+  !/\.steps li \{[^}]*display:\s*(?:grid|flex)/.test(section12));
+check('the ordinal is positioned out of the step, not tracked beside it',
+  /\.steps li::before \{[^}]*position:\s*absolute/.test(section12));
+
+// The front page hides the native cursor. Two rules make that safe and both
+// have to survive: the text fields keep their caret, and every rule is scoped
+// to a class that only cursor.js sets, so a page without it is untouched.
+check('hiding the cursor is scoped to .has-pointer',
+  /body\.has-pointer[\s\S]{0,60}cursor:\s*none/.test(css)
+  && !/\n\s*\*\s*\{[^}]*cursor:\s*none/.test(css));
+check('text fields keep their caret under the custom pointer',
+  /body\.has-pointer textarea \{ cursor: text/.test(css));
+check('the custom pointer never reaches the product page',
+  !html.includes('js/cursor.js') && reader.includes('js/cursor.js'));
 // One stylesheet dresses three pages; a bare element selector in §12 would
 // reach into the reader's own text view.
 check('section 12 styles no bare element selector',

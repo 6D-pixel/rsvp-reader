@@ -23,6 +23,11 @@ if (page && root) {
 
   const demo = mountGlide(page, {
     wpm: WPM_DEFAULT,
+    // The extension's dot runs 1-30px (core.ts clamps it there when the shape
+    // is a dot) against article text at 16px or so. This demo sets its prose
+    // at --t-lg to be readable across a room, so the dot is sized to the words
+    // it is under rather than to the default the popup happens to open on.
+    cursorSize: 14,
     onWord(i, total) {
       if (status) status.textContent = `word ${i + 1} / ${total}`;
     },
