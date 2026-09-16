@@ -1845,10 +1845,11 @@ body[data-state="reading"]:not(.chrome-on) .session {
    which would push the page out of its own opening view. */
 .hero {
   display: grid;
-  gap: var(--s6);
+  gap: var(--s5);
   align-items: start;
   padding-right: var(--session-gutter);
 }
+.hero__title { margin-top: var(--s2); }
 .hero__pitch { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
 .hero__demo { min-width: 0; }
 /* The page's title, being read by the thing the page is selling: the wordmark
@@ -2320,9 +2321,10 @@ body[data-state="reading"]:not(.chrome-on) .session {
 
 /* ── responsive ─────────────────────────────────────────────────────────── */
 
-@media (min-width: 60rem) {
-  .hero { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: var(--s7); }
-}
+/* Stacked at every width, the same shape as the home page: the demonstration
+   leads, then the name, the sentence and the button. Two columns would put the
+   demo in whichever track it was given rather than at full size, and the demo
+   is the argument this page makes. */
 
 @media (max-width: 559px) {
   .product__main {
