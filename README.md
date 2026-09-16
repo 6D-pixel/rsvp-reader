@@ -134,8 +134,11 @@ anchor, and nothing else".
 
 Zero framework, no build step, no bundler: native ES modules served as static files, plus one
 serverless function. Vercel zero-config — `public/` is static, `api/` is functions. **The page makes
-no external network requests at runtime** — no CDN, no fonts, no analytics; the only fetch is to our
-own `/api/extract`.
+no external network requests at runtime** — no CDN, no analytics; the only fetch is to our own
+`/api/extract`. IBM Plex is self-hosted from `public/fonts/` (latin subsets, four files, 103 KB), so
+the type is a real choice rather than whatever the platform happens to ship, without giving a font
+CDN a request log. That needs `font-src 'self'` in the CSP: `default-src 'none'` blocks a
+same-origin font too.
 
 ## Running it
 

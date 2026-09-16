@@ -17,6 +17,43 @@
    scoped to those pages' own classes, so nothing there can reach the reader.
    ========================================================================= */
 
+/* 0. FACES =============================================================== */
+
+/* IBM Plex, self-hosted. IBM drew it for technical documentation, which is
+   what a blueprint is, and it carries all three roles this site needs from
+   one family: a grotesque for the interface, a serif for reading, a mono for
+   the annotations. Latin subsets only, four files, 103 KB.
+
+   Self-hosted rather than fetched from a CDN, so the claim in the README
+   holds: the page still makes no external request at runtime. It does need
+   font-src 'self' in the CSP, which vercel.json now carries — without it
+   default-src 'none' blocks a same-origin font too.
+
+   font-display: swap, so text paints immediately in the fallback and reflows
+   once. Every stack below still ends in a real system face and a generic. */
+
+@font-face {
+  font-family: "Plex Sans";
+  src: url("/fonts/plex-sans-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Plex Sans";
+  src: url("/fonts/plex-sans-600.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Plex Serif";
+  src: url("/fonts/plex-serif-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Plex Mono";
+  src: url("/fonts/plex-mono-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+
+
 /* 1. TOKENS ============================================================== */
 
 :root {
@@ -38,7 +75,7 @@
   --signal:      #C0472F;
   --danger:      #A3241C;
   --highlight:   rgba(192, 71, 47, 0.20);
-  --grid:        #DDE6DD;
+  --grid:        #E8EEE7;
   --disc-turn:   0deg;
 
   /* WordGlide — the companion extension's own signal, and the only hue on
@@ -55,7 +92,7 @@
      literally, because the demo is showing the real thing. */
   --glide-fill:  #edc96155;
 
-  /* The sheet: a 28px grid, the pitch a drafting pad actually uses, drawn on
+  /* The sheet: a 34px grid, faint enough to read as paper rather than as a pattern, drawn on
      one fixed composited layer so scrolling costs nothing. It clears the
      instant reading starts — §5.3 allows four things on a reading surface and
      graph paper is not one of them — so --paper-read-image is none in every
@@ -63,17 +100,15 @@
   --paper-image:
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  --paper-size: 28px 28px;
+  --paper-size: 34px 34px;
   --paper-read-image: none;
 
   /* type */
-  --face-flash: "SF Pro Display", -apple-system, BlinkMacSystemFont,
-                "Segoe UI Variable Display", "Segoe UI", Roboto, "Noto Sans",
-                "Helvetica Neue", Arial, sans-serif;
-  --face-prose: Charter, "Bitstream Charter", "Iowan Old Style",
-                "Source Serif 4", "Source Serif Pro", Georgia,
+  --face-flash: "Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+                Roboto, "Helvetica Neue", Arial, sans-serif;
+  --face-prose: "Plex Serif", Charter, "Iowan Old Style", Georgia,
                 "Times New Roman", serif;
-  --face-data:  ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+  --face-data:  "Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
                 "DejaVu Sans Mono", monospace;
 
   --t-flash: clamp(1.75rem, 7.4vw, 3rem);
@@ -129,7 +164,7 @@
     --paper-image:
       linear-gradient(var(--grid) 1px, transparent 1px),
       linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    --paper-size:  28px 28px;
+    --paper-size:  34px 34px;
     --paper-read-image: none;
     --paper:      #0D2233;
     --paper-read: #0A1B29;
@@ -143,7 +178,7 @@
     --signal:     #FF9E7A;
     --danger:     #F08A85;
     --highlight:  rgba(255, 158, 122, 0.22);
-    --grid:       #143247;
+    --grid:       #102A3C;
     --disc-turn:  180deg;
     --glide:      #7FD9A6;
     --glide-wash: rgba(127, 217, 166, 0.16);
@@ -159,7 +194,7 @@
   --paper-image:
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  --paper-size:  28px 28px;
+  --paper-size:  34px 34px;
   --paper-read-image: none;
   --paper:      #0D2233;
   --paper-read: #0A1B29;
@@ -173,7 +208,7 @@
   --signal:     #FF9E7A;
   --danger:     #F08A85;
   --highlight:  rgba(255, 158, 122, 0.22);
-  --grid:       #143247;
+  --grid:       #102A3C;
   --disc-turn:  180deg;
   --glide:      #7FD9A6;
   --glide-wash: rgba(127, 217, 166, 0.16);
@@ -185,7 +220,7 @@
   --paper-image:
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  --paper-size: 28px 28px;
+  --paper-size: 34px 34px;
   --paper-read-image: none;
   --paper:      #F4F6F2;
   --paper-read: #EEF1EB;
@@ -199,7 +234,7 @@
   --signal:     #C0472F;
   --danger:     #A3241C;
   --highlight:  rgba(192, 71, 47, 0.20);
-  --grid:       #DDE6DD;
+  --grid:       #E8EEE7;
   --disc-turn:  0deg;
   --glide:      #2F6B4F;
   --glide-wash: rgba(47, 107, 79, 0.14);
@@ -421,13 +456,35 @@ body[data-state="finished"] .topbar { display: none; }
    one rhythm, so the field you came to use had exactly the weight of the
    bookmarklet footer. Now: console and library are one working block, close
    together; the prose below is a separate document, pushed well clear. */
+/* The sheet is the page, not a column floating on it. 46rem centred left
+   roughly 390px of dead air on each side of a laptop, which is what a narrow
+   measure costs when it is applied to the whole layout instead of to the
+   prose inside it. The measure now lives where it belongs — .about and the
+   hero line still cap their own line length — and the layout uses the sheet. */
 .view-idle {
-  max-width: 46rem;
+  max-width: 82rem;
   margin: 0 auto;
-  padding: var(--s5) var(--s5) var(--s8);
+  padding: var(--s5) clamp(var(--s5), 4vw, var(--s8)) var(--s8);
   display: flex;
   flex-direction: column;
   gap: var(--s6);
+}
+
+/* Wide enough for two columns: the instrument on the left, what you have in
+   progress on the right, instead of one stacked on the other with the rest of
+   the screen empty. */
+@media (min-width: 64rem) {
+  .view-idle {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    column-gap: var(--s8);
+    row-gap: var(--s6);
+    align-items: start;
+  }
+  .console  { grid-column: 1; grid-row: 1; }
+  .library  { grid-column: 2; grid-row: 1; }
+  .idle-footer,
+  .about { grid-column: 1 / -1; }
 }
 
 /* the instrument at rest: gate, the line that explains it, the one field */
@@ -1641,7 +1698,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
   gap: var(--s4);
   /* The session disc is fixed over this corner; --session-gutter is the one
      number that reserves it, so the two cannot drift apart. */
-  padding: var(--s3) var(--session-gutter) var(--s3) var(--s5);
+  padding: var(--s3) var(--session-gutter) var(--s3) clamp(var(--s5), 4vw, var(--s8));
   /* The ground under the page is a fixed gradient layer, so a flat fill here
      would show a seam. A tinted, blurred pane keeps the paper reading as one
      continuous surface behind it; the fallback is that same paper, opaque. */
@@ -1734,9 +1791,9 @@ body[data-state="reading"]:not(.chrome-on) .session {
    demonstration for the eye. */
 
 .product__main {
-  max-width: 64rem;
+  max-width: 82rem;
   margin: 0 auto;
-  padding: var(--s4) var(--s5) var(--s8);
+  padding: var(--s4) clamp(var(--s5), 4vw, var(--s8)) var(--s8);
   display: flex;
   flex-direction: column;
   gap: var(--s7);
