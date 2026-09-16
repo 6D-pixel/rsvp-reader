@@ -1705,6 +1705,14 @@ body[data-state="reading"]:not(.chrome-on) .session {
    demonstration for the eye. */
 
 .nav {
+  /* .topbar still carries the original design's max-width: 46rem and auto
+     margins, from when it was a mark sitting over a 46rem column. The nav is
+     a full-bleed bar with its own background, so it has to undo both — left
+     as they were, the bar painted a 736px panel floating in the middle of the
+     window with two hard edges. */
+  max-width: none;
+  margin-inline: 0;
+  width: 100%;
   position: sticky;
   top: 0;
   /* One below .session (§11), which is fixed over this same corner. The
@@ -1719,9 +1727,9 @@ body[data-state="reading"]:not(.chrome-on) .session {
   /* The session disc is fixed over this corner; --session-gutter is the one
      number that reserves it, so the two cannot drift apart. */
   padding: var(--s3) var(--session-gutter) var(--s3) clamp(var(--s5), 4vw, var(--s8));
-  /* The ground under the page is a fixed gradient layer, so a flat fill here
-     would show a seam. A tinted, blurred pane keeps the paper reading as one
-     continuous surface behind it; the fallback is that same paper, opaque. */
+  /* Translucent and blurred, so content passing under it stays legible as a
+     hint rather than a hard cut. The ground is flat now, so the fallback fill
+     below is the same colour and cannot seam. */
   background: var(--paper);
   background: color-mix(in srgb, var(--paper) 78%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(10px);
