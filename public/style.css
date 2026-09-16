@@ -1797,7 +1797,17 @@ body[data-state="reading"]:not(.chrome-on) .session {
    links, this tag and the theme disc do not fit, and the disc — which is
    fixed over the corner — was landing on top of it. The tag is the only one
    of the four that nothing depends on. */
-@media (max-width: 34rem) { .nav__tag { display: none; } }
+/* Narrow sheets: the bar has to hold a mark, two links and the theme disc in
+   390px, and the larger type scale pushed that over — 'WordGlide' was being
+   clipped by the disc. The tag goes first because nothing depends on it, then
+   the mark gives back its tracking and a size step. Measured to fit at 360px
+   with the session gutter still reserved. */
+@media (max-width: 34rem) {
+  .nav__tag { display: none; }
+  .nav .wordmark { font-size: var(--t-sm); letter-spacing: 0.04em; }
+  .nav__link { padding: 0 var(--s2); font-size: var(--t-xs); }
+  .nav__links { gap: 0; }
+}
 .nav__tag {
   font-size: var(--t-2xs);
   color: var(--glide);
