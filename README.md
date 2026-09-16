@@ -123,7 +123,7 @@ anchor, and nothing else".
     api/extract.js       serverless function: fetch → Readability → typed blocks
     public/index.html    /            the reader: markup for all six states
     public/wordglide.html  /wordglide   the extension's product page
-    public/style.css     tokens, the gate, the anchor, both themes, §12 the nav + product page
+    public/style.css     tokens, the gate, the anchor, both themes, §12 nav + product page
     public/js/main.js    entry point for the reader
     public/app.js        state machine, engine, render, storage
     public/js/tokenize.js  blocks + clause-aware chunker — DOM-free, so it is testable
