@@ -1771,7 +1771,12 @@ body[data-state="reading"]:not(.chrome-on) .session {
 }
 .nav__link { position: relative; }
 
-/* The extension's own colour, naming what the other destination is. */
+/* The extension's own colour, naming what the other destination is. It is the
+   first thing to go when the bar runs out of room: at 390px the wordmark, two
+   links, this tag and the theme disc do not fit, and the disc — which is
+   fixed over the corner — was landing on top of it. The tag is the only one
+   of the four that nothing depends on. */
+@media (max-width: 34rem) { .nav__tag { display: none; } }
 .nav__tag {
   font-size: var(--t-2xs);
   color: var(--glide);
