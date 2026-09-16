@@ -59,7 +59,7 @@
 <a class="u-skip" href="#main">Skip to the reader</a>
 
 <header class="topbar nav" id="topbar">
-  <h1 class="wordmark">RSVP<span>·Reader</span></h1>
+  <p class="wordmark">RSVP<span>·Reader</span></p>
   <nav class="nav__links" aria-label="Products">
     <a class="nav__link is-current" href="/" aria-current="page">Reader</a>
     <a class="nav__link" href="/wordglide">
@@ -95,16 +95,24 @@
       <div class="hero__stage stage" id="demoStage" aria-hidden="true">
         <div class="gate" id="demoGate">
           <span class="rail rail--top"></span>
-          <div class="flash" id="demoFlash">
-            <span class="pivot">o<span class="pre">The wh</span><span class="post">le article</span></span>
-          </div>
+          <!-- No whitespace between .flash and .pivot, and none before the
+               closing tag. .flash is white-space: pre, so a newline here renders
+               as a blank line and the indentation renders as spaces that shove
+               the pivot off the anchor — measured at 133px on a 1512px screen,
+               with the flash box three lines tall. Any line break inside this
+               element must fall within a tag, as below. -->
+          <div class="flash" id="demoFlash"><span class="pivot">o<span
+            class="pre">The wh</span><span class="post">le article</span></span></div>
           <span class="rail rail--bottom"></span>
           <span class="dim"><i>38%</i></span>
           <span class="callout">every word arrives here</span>
         </div>
       </div>
-      <p class="hero__line">One column, held still, while the words move past it. Give it a link
-        and it fetches the article; give it text and it reads that instead.</p>
+      <p class="hero__caption">A live demonstration — the article is running past one fixed
+        point at 350 words per minute.</p>
+      <h1 class="hero__head">Read the whole article, twice as fast.</h1>
+      <p class="hero__line">Paste a link. It strips the page back to the article and sends it past
+        one point that never moves, so your eyes stop travelling and the words come to you.</p>
 
       <form class="source" id="sourceForm" autocomplete="off">
         <div class="source__row">
@@ -145,7 +153,7 @@
     <!-- Below the fold. Real prose, because a single-page app is otherwise
          almost entirely unindexable — and because these are the questions
          people actually arrive with. -->
-    <section class="about rule-lit-before" aria-labelledby="aboutHeading">
+    <section class="about band" aria-labelledby="aboutHeading">
       <h2 id="aboutHeading">What this is</h2>
       <p>RSVP Reader is a free speed-reading tool. Paste the link to an article and it
         fetches the text, strips the navigation and ads, and presents it one flash at a
@@ -203,9 +211,9 @@
       <div class="gate" id="gate" aria-hidden="true">
         <span class="rail rail--top" id="railTop"></span>
 
-        <div class="flash" id="flash">
-          <span class="pivot"><span class="pre"></span><span class="post"></span></span>
-        </div>
+        <!-- Same rule as the demo gate above: no whitespace inside .flash. -->
+        <div class="flash" id="flash"><span class="pivot"><span
+          class="pre"></span><span class="post"></span></span></div>
 
         <span class="rail rail--bottom" id="railBottom"></span>
 

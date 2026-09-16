@@ -88,42 +88,6 @@
        be scrolled to. Real, selectable prose with the guide drawn over the
        top: exactly what the extension does to an article. -->
   <section class="hero">
-    <div class="hero__pitch">
-      <h1 class="hero__title">
-        <span class="hero__word">WordGlide<span class="hero__hand" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="var(--panel)" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round">
-            <path d="M11 17V5a3 3 0 0 1 6 0v8a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v2a2 2 0 0 1 4 0v5c0 4-3 8-7 8h-8c-2.5 0-4-1-5.5-3L4 20a2.7 2.7 0 0 1 4-3.5l3 3.5Z"
-                  transform="translate(-1 0) scale(.97)"/>
-          </svg>
-        </span></span>
-      </h1>
-      <p class="hero__thesis">A free reading guide for the page you are already on. It leaves the
-        layout, the images, the links and the code exactly where they are, and glides through the
-        words at the pace you set.</p>
-
-      <!-- TODO: the Chrome Web Store listing is not published yet. When it is,
-           replace this <span> with <a class="btn btn--primary btn--store"
-           href="THE_LISTING_URL">, drop .is-pending and the .cta__soon badge,
-           and do the same to the copy of this button in the install section.
-           Those two are the only places the store is named. -->
-      <p class="cta">
-        <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
-          <span class="btn__store-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
-              <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-          </span>
-          Get it on the Chrome Web Store
-        </span>
-        <span class="cta__soon">Coming soon</span>
-      </p>
-      <p class="cta__alt">Available today by <a href="#installHeading">building it from
-        source</a> — about a minute, and it is the same extension.</p>
-    </div>
-
     <div class="hero__demo glide" id="glide" data-playing="false">
       <h2 class="u-sr-only" id="demoHeading">Try it here</h2>
 
@@ -187,6 +151,42 @@
         <span class="glide__hint data" id="glideStatus"></span>
       </p>
     </div>
+    <div class="hero__pitch">
+      <h1 class="hero__title">
+        <span class="hero__word">WordGlide<span class="hero__hand" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="var(--panel)" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 17V5a3 3 0 0 1 6 0v8a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v2a2 2 0 0 1 4 0v5c0 4-3 8-7 8h-8c-2.5 0-4-1-5.5-3L4 20a2.7 2.7 0 0 1 4-3.5l3 3.5Z"
+                  transform="translate(-1 0) scale(.97)"/>
+          </svg>
+        </span></span>
+      </h1>
+      <p class="hero__thesis">A free reading guide for the page you are already on. It leaves the
+        layout, the images, the links and the code exactly where they are, and glides through the
+        words at the pace you set.</p>
+
+      <!-- TODO: the Chrome Web Store listing is not published yet. When it is,
+           replace this <span> with <a class="btn btn--primary btn--store"
+           href="THE_LISTING_URL">, drop .is-pending and the .cta__soon badge,
+           and do the same to the copy of this button in the install section.
+           Those two are the only places the store is named. -->
+      <p class="cta">
+        <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
+          <span class="btn__store-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          Get it on the Chrome Web Store
+        </span>
+        <span class="cta__soon">Coming soon</span>
+      </p>
+      <p class="cta__alt">Available today by <a href="#installHeading">building it from
+        source</a> — about a minute, and it is the same extension.</p>
+    </div>
+
   </section>
 
   <!-- ══ HOW IT MOVES ════════════════════════════════════════════════════
@@ -248,7 +248,7 @@
   </section>
 
   <!-- ══ WHAT YOU GET ════════════════════════════════════════════════════ -->
-  <section class="features" aria-labelledby="whatHeading">
+  <section class="features band" aria-labelledby="whatHeading">
     <h2 class="section-title" id="whatHeading">What you get</h2>
     <ul class="features__grid">
       <li class="feature">
@@ -342,7 +342,7 @@
   </section>
 
   <!-- ══ INSTALL ═════════════════════════════════════════════════════════ -->
-  <section class="install rule-lit-before" aria-labelledby="installHeading">
+  <section class="install band" aria-labelledby="installHeading">
     <h2 class="section-title" id="installHeading">Get it</h2>
 
     <div class="install__grid">
