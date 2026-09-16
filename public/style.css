@@ -2362,9 +2362,12 @@ body[data-state="reading"]:not(.chrome-on) .session {
 /* A dimension line: ticks at both ends, the measurement floating above the
    middle, exactly as a drawing sets one. It spans 0 to --anchor because that
    is the distance being measured. */
-/* Tied to the gate, not floating above it: the dimension sits just clear of
-   the top rail, which is where a drawing puts the measurement of a feature —
-   against the feature. Floating in the corner it read as debris. */
+/* These live INSIDE .gate, and they have to. The gate is capped at 64rem and
+   centred on a wide sheet, so 38% of the stage is not 38% of the gate — a
+   dimension line drawn in the stage's coordinates pointed at empty paper
+   while claiming to measure the anchor. §13's own rule is that an annotation
+   must point at something real, and the only way to guarantee that here is to
+   measure in the same box --anchor is resolved against. */
 .dim {
   position: absolute;
   left: 0;
@@ -2405,7 +2408,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
 .callout {
   position: absolute;
   left: var(--anchor);
-  top: calc(50% + 2.2em);
+  top: calc(50% + 2.6em);
   padding-left: var(--s3);
   font-family: var(--face-data);
   font-size: var(--t-2xs);
@@ -2424,7 +2427,7 @@ body[data-state="reading"]:not(.chrome-on) .session {
 
 /* The hero stage has to give the dimension line and the callout room, and
    become the positioning context they measure against. */
-.hero__stage.stage { position: relative; height: 11rem; }
+.hero__stage.stage { position: relative; height: 12.5rem; }
 
 /* Narrow sheets cannot carry a dimension line and a callout at once without
    the two colliding, and a drawing with overlapping annotations is a worse
