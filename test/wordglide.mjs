@@ -1,15 +1,20 @@
-// The WordGlide page: boot + invariants. Loads the real wordglide.html into a
-// linkedom DOM, imports js/wordglide.js unchanged, and drives the controls.
+// The WordGlide product page: boot + the invariants a marketing page can
+// quietly break.
 //
-// Two things here are worth more than the usual "the button is wired" check:
+// Three are worth more than "the button is wired":
 //
-//   1. The demo must never write into the prose. That is the product claim the
-//      whole page makes — the extension lights the words already on the page
-//      instead of re-rendering them — so a demo that mutated its own paragraph
-//      would be arguing against the thing it is demonstrating.
-//   2. The theme control shares 'rsvp:prefs' with the reader. It has to change
-//      one field, not replace the object, or a trip to this page silently
-//      resets the speed you left the reader on.
+//   1. The demo must never write into its own prose. That is the product claim
+//      the whole page makes — the extension lights the words already on the
+//      page instead of re-rendering them — so a demo that mutated its own
+//      paragraph would be arguing against the thing it is demonstrating.
+//   2. The Chrome Web Store button must never be a link that goes nowhere. The
+//      listing is not published, so it ships as an aria-disabled span with a
+//      visible "Coming soon" badge; there are two copies of it and they must
+//      agree, because updating one and forgetting the other is exactly how a
+//      dead primary CTA reaches production.
+//   3. The theme control shares 'rsvp:prefs' with the reader. It has to change
+//      one field, not replace the object, or a trip here silently resets the
+//      speed you left the reader on.
 import { parseHTML } from 'linkedom';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,7 +64,6 @@ const $ = (id) => dom.document.getElementById(id);
 const click = (id) => $(id).dispatchEvent(new dom.window.Event('click', { bubbles: true }));
 const flat = (nodes) => nodes.map((p) => (p.textContent || '').replace(/\s+/g, ' ').trim());
 
-// The prose exactly as it is written in the markup, before anything runs.
 const proseBefore = flat([...dom.document.querySelectorAll('.glide__prose')]);
 
 // ── boot ────────────────────────────────────────────────────────────────
@@ -73,10 +77,8 @@ check('the readout counts them', $('glideStatus').textContent === `word 1 / ${gw
 
 // Each word is its own span, so the paragraphs must still rejoin to real
 // prose: no doubled space, no swallowed word, nothing split mid-token.
-const rejoined = gw.map((w) => w.textContent).join(' ');
 check('the words rejoin to the paragraphs they came from',
-  rejoined === proseBefore.join(' '),
-  rejoined.slice(0, 60));
+  gw.map((w) => w.textContent).join(' ') === proseBefore.join(' '));
 check('no word is empty or carries its own whitespace',
   gw.every((w) => w.textContent && w.textContent === w.textContent.trim()));
 
@@ -86,13 +88,12 @@ gw[9].dispatchEvent(new dom.window.Event('click', { bubbles: true }));
 check('clicking a word moves the guide to it',
   $('glideStatus').textContent === `word 10 / ${gw.length}`, $('glideStatus').textContent);
 
-for (const el of [$('guideCursor'), $('guideBox')]) {
-  check('the guide is drawn outside the prose', !el.closest('.glide__prose'));
-}
-
-const proseAfter = flat([...dom.document.querySelectorAll('.glide__prose')]);
+const cursor = dom.document.querySelector('.guide-cursor');
+const box = dom.document.querySelector('.guide-box');
+check('the guide is drawn outside the prose',
+  !cursor.closest('.glide__prose') && !box.closest('.glide__prose'));
 check('driving the guide leaves the prose identical',
-  proseAfter.join(' | ') === proseBefore.join(' | '));
+  flat([...dom.document.querySelectorAll('.glide__prose')]).join(' | ') === proseBefore.join(' | '));
 check('no word carries a class or style the demo added',
   gw.every((w) => w.getAttribute('class') === 'gw' && !w.getAttribute('style')));
 
@@ -104,15 +105,14 @@ const pickMode = (value) => {
 };
 
 check('cursor mode shows the cursor and nothing else',
-  $('guideCursor').hidden === false && $('guideBox').hidden === true);
+  cursor.hidden === false && box.hidden === true);
 pickMode('highlight');
-check('highlight mode swaps to the box',
-  $('guideCursor').hidden === true && $('guideBox').hidden === false);
-check('highlight mode labels the box', $('guideBox').dataset.mode === 'highlight');
+check('highlight mode swaps to the box', cursor.hidden === true && box.hidden === false);
+check('highlight mode labels the box', box.dataset.mode === 'highlight');
 pickMode('outline');
-check('outline mode relabels the same box', $('guideBox').dataset.mode === 'outline');
+check('outline mode relabels the same box', box.dataset.mode === 'outline');
 pickMode('cursor');
-check('cursor mode comes back', $('guideCursor').hidden === false);
+check('cursor mode comes back', cursor.hidden === false);
 
 // ── speed: the extension's range, not the reader's ──────────────────────
 const wpm = () => parseInt($('glideWpmValue').textContent, 10);
@@ -125,6 +125,30 @@ check('clamps at 1000 wpm', wpm() === 1000, String(wpm()));
 check('the plus button disables at the ceiling', $('glideWpmUp').disabled === true);
 check('the unit is still a separate span',
   $('glideWpmValue').querySelector('.stepper__unit') !== null);
+
+// ── the store button must never be a link to nowhere ────────────────────
+const stores = [...dom.document.querySelectorAll('.btn--store')];
+check('the page has a store button', stores.length > 0, `${stores.length} found`);
+check('every store button is either a real link or plainly marked pending',
+  stores.every((el) => {
+    const href = el.getAttribute('href');
+    const live = el.tagName === 'A' && href && href !== '#' && !el.classList.contains('is-pending');
+    const pending = el.tagName !== 'A'
+      && el.classList.contains('is-pending')
+      && el.getAttribute('aria-disabled') === 'true';
+    return live || pending;
+  }),
+  stores.map((el) => `${el.tagName}${el.classList.contains('is-pending') ? '.pending' : ''}`).join(' '));
+check('every pending store button carries a visible Coming soon badge',
+  stores.filter((el) => el.classList.contains('is-pending'))
+    .every((el) => /coming soon/i.test(el.parentElement?.textContent || '')));
+// Two copies of the same button. Flipping one and forgetting the other is
+// exactly how a dead CTA survives a launch, so they have to agree.
+check('the store buttons all agree with each other',
+  new Set(stores.map((el) => `${el.tagName}|${el.classList.contains('is-pending')}`)).size === 1);
+check('while pending, there is a route that works today',
+  /building it from\s+source/i.test(dom.document.body.textContent || '')
+  && dom.document.querySelector('a[href*="github.com/6D-pixel/wordglide"]') !== null);
 
 // ── theme: one shared field, changed in place ───────────────────────────
 check('inherits the reader stored theme', dom.document.documentElement.dataset.theme === '');
@@ -140,21 +164,20 @@ check('the reader speed survived the visit', prefs.wpm === 525, JSON.stringify(p
 check('the reader chunk size survived the visit', prefs.chunk === 4, JSON.stringify(prefs));
 check('only the theme changed', prefs.theme === 'light', JSON.stringify(prefs));
 
-// ── the page is a page, not an app shell ────────────────────────────────
+// ── it is a page, not an app shell ──────────────────────────────────────
 check('the prose is real markup, readable with scripting off',
   proseBefore.length > 0 && proseBefore.every((p) => p.split(' ').length > 5));
 check('canonical uses the clean path',
   (dom.document.querySelector('link[rel=canonical]')?.getAttribute('href') || '')
     .endsWith('/wordglide'));
-check('the reader is linked back from the page',
-  dom.document.querySelectorAll('a[href="/"]').length > 0);
+check('home is linked from the page', dom.document.querySelectorAll('a[href="/"]').length > 0);
+check('the reader is linked from the page',
+  dom.document.querySelectorAll('a[href="/read"]').length > 0);
 
 const sitemap = fs.readFileSync(path.join(root, 'public/sitemap.xml'), 'utf8');
-check('the page is in the sitemap', sitemap.includes('/wordglide'));
-
-const index = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-check('the reader links to it, or nobody will ever find it',
-  index.includes('href="/wordglide"'));
+for (const loc of ['/read', '/wordglide']) {
+  check(`the sitemap lists ${loc}`, sitemap.includes(loc));
+}
 
 // ── CSS invariants ──────────────────────────────────────────────────────
 // --glide is this page's signal. It has to be defined in all four theme
@@ -167,17 +190,22 @@ const blocks = [
   ['[data-theme=light]', /:root\[data-theme="light"\] \{[\s\S]*?\n\}/],
 ];
 for (const [label, re] of blocks) {
-  const block = re.exec(css)?.[0] || '';
-  check(`--glide is defined under ${label}`, /--glide:\s*#/i.test(block));
+  check(`--glide is defined under ${label}`, /--glide:\s*#/i.test(re.exec(css)?.[0] || ''));
 }
 
 // The reader's direction survives only while --signal means "the anchor, and
-// nothing else". WordGlide's page therefore brings its own colour.
-const section12 = css.slice(css.indexOf('/* 12. WORDGLIDE PAGE'));
-check('the wordglide page never borrows the reader anchor colour',
-  section12.length > 0 && !/var\(--signal\)/.test(section12));
+// nothing else". The marketing section brings its own colour for the guide,
+// and uses --signal only to mark which half of the home page is the reader.
+const section12 = css.slice(css.indexOf('/* 12. THE TWO MARKETING PAGES'));
+check('section 12 exists', section12.length > 0);
+check('the guide never borrows the reader anchor colour',
+  !/\.guide-[a-z]+[^{]*\{[^}]*var\(--signal\)/.test(section12));
 check('the guide is pointer-transparent, like the extension overlay',
   /\.glide__layer \{[^}]*pointer-events:\s*none/.test(section12));
+// One stylesheet dresses three pages; a bare element selector in §12 would
+// reach into the reader's own text view.
+check('section 12 styles no bare element selector',
+  !/\n(?:code|p|h2|h3|ul|li|table|a)\s*[,{]/.test(section12));
 
 for (const t of timers) clearTimeout(t);
 console.log(failed ? `\n${failed} failed` : '\nall passed');

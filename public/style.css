@@ -7,12 +7,13 @@
      1. tokens          5. idle view          9. responsive
      2. reset/base      6. reader: stage      10. reduced motion
      3. utilities       7. reader: chrome     11. session controls
-     4. app shell       8. peek / text / finished   12. wordglide page
+     4. app shell       8. peek / text / finished   12. marketing pages
 
    11 is last-but-one on purpose: the session control is fixed above every
    view, and the corner it claims is reserved by --session-gutter (§1), which
-   §7 reads. 12 is a second document (wordglide.html) served by the same
-   stylesheet; it adds no rule that any selector in 1-11 can match.
+   §7 reads. 12 dresses the two static documents that sell the app — / and
+   /wordglide — while 1-11 dress the reader itself at /read. Rules in 12 are
+   scoped to those pages' own classes, so nothing there can reach the reader.
    ========================================================================= */
 
 /* 1. TOKENS ============================================================== */
@@ -70,6 +71,10 @@
                 "DejaVu Sans Mono", monospace;
 
   --t-flash: clamp(1.75rem, 7.4vw, 3rem);
+  /* One size above --t-xxl, used only by the two marketing pages: a
+     product page opens with a name, and the reader's own headings must
+     not creep up to match it. */
+  --t-hero:  clamp(2.125rem, 5.5vw, 3.25rem);
   --t-xxl:   2.125rem;
   --t-xl:    1.5rem;
   --t-lg:    1.125rem;
@@ -1583,247 +1588,405 @@ body[data-state="reading"]:not(.chrome-on) .session {
 }
 
 
-/* 12. WORDGLIDE PAGE ====================================================== */
+/* 12. THE TWO MARKETING PAGES ============================================ */
 
-/* wordglide.html is the companion extension's page: one document, no state
-   machine, sharing every token above. The argument it has to make visually is
-   the difference between the two products, so its demonstration is built as
-   the exact inverse of the reader's hero — there, the column is fixed and the
-   words move through it; here, the words are fixed and a guide moves through
-   THEM. Same prose face, same pace, opposite motion. If the two demos ever
-   stop reading as mirror images of each other, this page has lost its point.
-   --glide is this page's signal and appears nowhere else in the app. */
+/* / and /wordglide. Static documents, no state machine, sharing every token
+   above — the reader at /read is the app, these two sell it.
 
-.page {
-  max-width: 46rem;
+   The argument both pages have to make visually is that the products are
+   OPPOSITES, so the design makes that structural rather than stating it: the
+   home page is one field split in two, and the only real difference between
+   the halves is the direction their demonstration moves. Left, the column is
+   fixed and the words are pulled through it. Right, the words are fixed and
+   the guide is pulled through them. Same paper, same faces, opposite motion.
+
+   Two signals, each confined to its own product: --signal, amber, is the
+   reader's anchor and appears nowhere else; --glide, green, is the
+   extension's guide and appears nowhere else. --accent stays the only
+   interactive colour on both pages, so a tinted button never competes with a
+   demonstration for the eye. */
+
+.landing__main,
+.product__main {
+  max-width: 64rem;
   margin: 0 auto;
-  padding: var(--s5) var(--s5) var(--s8);
+  padding: var(--s4) var(--s5) var(--s8);
   display: flex;
   flex-direction: column;
-  gap: var(--s6);
+  gap: var(--s7);
 }
 
-/* The wordmark is a link back to the reader here, not a masthead. */
-.wordmark--link {
-  color: inherit;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--s2);
+.section-title {
+  font-family: var(--face-prose);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
 }
+
+/* The wordmark is a link home on these pages, not a masthead. */
+.wordmark--link { color: inherit; text-decoration: none; }
 .wordmark--link:hover { color: var(--accent); }
-.wordmark__back {
-  font-family: var(--face-data);
-  font-size: var(--t-xs);
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink-soft);
+
+/* The one place a product's own colour touches the page chrome: a 7px dot
+   before its eyebrow. Small on purpose — the demonstration is where the
+   colour is meant to live. */
+.half__dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--s2);
+  border-radius: var(--r-pill);
+  background: var(--kind, var(--accent));
+  vertical-align: 0.05em;
 }
+.half--rsvp  { --kind: var(--signal); }
+.half--glide { --kind: var(--glide); }
+.hero__kind  { --kind: var(--glide); }
 
-/* hero ------------------------------------------------------------------- */
 
-.masthead {
+/* ── home: the lede ─────────────────────────────────────────────────────── */
+
+.lede {
   display: flex;
   flex-direction: column;
   gap: var(--s3);
   padding-right: var(--session-gutter);
 }
-.masthead__title {
+.lede__title {
+  font-family: var(--face-prose);
+  font-size: var(--t-hero);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.lede__line {
+  font-size: var(--t-lg);
+  line-height: 1.5;
+  color: var(--ink-soft);
+  max-width: 44ch;
+  text-wrap: pretty;
+}
+
+
+/* ── home: the split ────────────────────────────────────────────────────── */
+
+/* Not two cards. One field, divided — because the choice being offered is
+   between two halves of the same idea, and a border around each would make
+   them look like items in a catalogue instead. */
+.split {
+  display: grid;
+  gap: var(--s6);
+}
+.half {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--s3);
+  min-width: 0;
+}
+.half__name {
+  font-family: var(--face-prose);
   font-size: var(--t-xxl);
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.015em;
 }
-/* The extension's own mark: the arrow glyph its toolbar uses, in its own
-   colour. Small, because the product is a guide, not a badge. */
+.half__thesis {
+  font-family: var(--face-prose);
+  font-size: var(--t-md);
+  line-height: 1.6;
+  color: var(--ink);
+  max-width: 38ch;
+  text-wrap: pretty;
+}
+.half__thesis strong { font-weight: 600; }
+
+.half__demo { display: flex; flex-direction: column; gap: var(--s2); }
+.half__caption {
+  font-family: var(--face-data);
+  font-size: var(--t-2xs);
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+/* The gate, sized for a column rather than a viewport. Same specificity as
+   .stage, which is declared earlier, so this wins the height back.
+
+   --t-flash and --mask-fade are overridden on the element rather than in the
+   .gate rule, because .gate reads both from the token: the reading surface is
+   built to be resized by retuning its tokens, and half a 64rem page is not
+   the viewport the reader's 7.4vw was scaled for. At full size the flash
+   would run out of a 27rem column and the 2.5rem edge fade would eat a tenth
+   of it at each end. */
+.half__stage.stage {
+  --t-flash: clamp(1.375rem, 2.9vw, 2rem);
+  --mask-fade: 1.25rem;
+  height: 7rem;
+  cursor: default;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  overflow: hidden;
+}
+
+/* specs: mono, one line, the numbers a person compares on */
+.specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+  margin-top: var(--s1);
+}
+.specs__value { color: var(--ink); font-weight: 600; }
+
+.half__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: auto;
+  padding-top: var(--s3);
+}
+.half__actions .btn--quiet { min-height: var(--tap); }
+
+
+/* ── home: which one ────────────────────────────────────────────────────── */
+
+.decide {
+  position: relative;
+  padding-top: var(--s6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.decide__title {
+  font-family: var(--face-prose);
+  font-size: var(--t-xl);
+  font-weight: 600;
+}
+.decide__list { display: flex; flex-direction: column; }
+/* A row is a condition and its answer, so it is a <dt>/<dd> pair on one line
+   with the rule between them — not a card, and not a bulleted list. */
+.decide__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.decide__row:last-child { border-bottom: 0; }
+.decide__row dt {
+  font-family: var(--face-prose);
+  font-size: var(--t-md);
+  color: var(--ink);
+  max-width: 46ch;
+}
+.decide__row dd {
+  margin: 0;
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+.decide__row dd a { color: var(--accent); text-decoration: none; }
+.decide__row dd a:hover { text-decoration: underline; }
+.decide__note {
+  font-family: var(--face-prose);
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+  max-width: 50ch;
+}
+
+
+/* ── product page: the hero ─────────────────────────────────────────────── */
+
+/* The demonstration is the pitch, so it sits beside the headline in the first
+   frame rather than below it. Sized to what it holds — never to the viewport,
+   which would push the page out of its own opening view. */
+.hero {
+  display: grid;
+  gap: var(--s6);
+  align-items: start;
+  padding-right: var(--session-gutter);
+}
+.hero__pitch { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.hero__demo { min-width: 0; }
+.hero__title {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-family: var(--face-prose);
+  font-size: var(--t-hero);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+/* The extension's own arrow, in its own colour. Small: the product is a
+   guide, not a badge. */
 .mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--r-pill);
   background: var(--glide-wash);
   color: var(--glide);
-  font-size: var(--t-lg);
+  font-family: var(--face-flash);
+  font-size: var(--t-xl);
   line-height: 1;
 }
-.masthead__lede {
-  font-family: var(--face-prose);
+.hero__thesis {
   font-size: var(--t-lg);
-  line-height: 1.55;
-  max-width: 34em;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  max-width: 40ch;
   text-wrap: pretty;
 }
 
-/* the demonstration ------------------------------------------------------ */
 
-.glide {
+/* ── the store button ───────────────────────────────────────────────────── */
+
+.cta {
   display: flex;
-  flex-direction: column;
-  gap: var(--s4);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin-top: var(--s2);
 }
+.btn--store { gap: var(--s3); padding-inline: var(--s5); font-size: var(--t-md); }
+.btn__store-mark { display: inline-flex; }
+.btn__store-mark svg { display: block; }
 
-/* The prose is real, selectable, screen-reader-readable text in the body
-   face — because that is the claim being made: the extension does not lift
-   the words out of the page or re-set them, it lights the ones already
-   there. The guide is drawn over the top and never touches the text nodes,
-   which is exactly what the extension does to your article. */
-.glide__page {
-  position: relative;
-  padding: var(--s5);
+/* Not yet published. It is styled as the primary action because that is what
+   it will be, but it is a <span role="link" aria-disabled>, not an <a>: there
+   is nowhere to send anybody yet, and a button that goes nowhere is worse
+   than one that says so. */
+.btn--store.is-pending {
+  cursor: default;
+  opacity: 0.55;
+  transform: none;
+}
+.btn--store.is-pending:hover { filter: none; }
+.cta__soon {
+  font-family: var(--face-data);
+  font-size: var(--t-2xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: var(--s1) var(--s2);
+  border: 1px dashed var(--rule);
+  border-radius: var(--r1);
+}
+.cta__alt {
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+.cta__alt a { color: var(--accent); }
+
+
+/* ── at a glance ────────────────────────────────────────────────────────── */
+
+/* One instrument band read across, not five cards. This is the only place on
+   either page that takes a fill, because it is the only place that is a
+   readout rather than prose. */
+.glance {
   background: var(--panel);
   border: 1px solid var(--rule);
   border-radius: var(--r2);
+  padding: var(--s4) var(--s5);
 }
-.glide__page:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.glide__prose {
-  position: relative;
-  z-index: 1;
-  font-family: var(--face-prose);
-  font-size: var(--t-lg);
-  line-height: 1.75;
-  max-width: 34em;
-  text-wrap: pretty;
-}
-.glide__prose + .glide__prose { margin-top: var(--s4); }
-
-/* The guide layer. Above the text, because that is where the extension's
-   overlay is — one fixed host under documentElement, drawn over the article
-   rather than woven into it. Pointer-transparent throughout: the guide never
-   takes a click away from the page it is reading. */
-.glide__layer {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  overflow: hidden;
-  border-radius: inherit;
-}
-
-.gw { position: relative; }
-
-/* cursor: positioned by transform only, so travel is one composited property */
-/* No transition: the sweep is driven frame by frame off the reading clock,
-   the way guide.ts drives it. A CSS transition here would be a second, slower
-   clock fighting the first. */
-.guide-cursor {
-  position: absolute;
-  top: 0;
-  left: 0;
-  color: var(--glide);
-  filter: drop-shadow(0 1px 1px #193b3826);
-  transform: translate3d(-100px, -100px, 0);
-  will-change: transform;
-}
-.guide-cursor svg { display: block; width: 100%; height: 100%; overflow: visible; }
-
-/* highlight / outline: a box that eases into each word. 4px radius, the
-   130ms cap and the easing curve are all guide.ts's .fragment values. */
-.guide-box {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 4px;
-  transform: translate3d(-100px, -100px, 0);
-  will-change: transform, width, height;
-  transition: transform 130ms cubic-bezier(.22, .7, .24, 1),
-              width 130ms cubic-bezier(.22, .7, .24, 1),
-              height 130ms cubic-bezier(.22, .7, .24, 1);
-}
-.guide-box[data-mode="highlight"] { background: var(--glide-fill); }
-.guide-box[data-mode="outline"] {
-  border: 2px solid var(--glide);
-  background: none;
-}
-
-.glide[data-playing="false"] .guide-cursor,
-.glide[data-playing="false"] .guide-box { opacity: 0.55; }
-
-/* controls: the reader's own transport and stepper components, unchanged */
-.glide__controls {
+.glance__list {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s3) var(--s4);
+  gap: var(--s4) var(--s6);
+  margin: 0;
 }
-.glide__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s1) var(--s4);
+.glance__list > div { display: flex; flex-direction: column; gap: var(--s1); }
+.glance__list dt {
+  font-family: var(--face-data);
+  font-size: var(--t-2xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
-.glide__hint {
+.glance__list dd {
+  margin: 0;
   font-family: var(--face-data);
   font-size: var(--t-xs);
   color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
-
-/* mode picker: three exclusive choices, so radios — not three buttons and a
-   class. The visual is a segmented control; the semantics are a radiogroup. */
-.modes {
-  display: inline-flex;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-pill);
-  background: var(--panel);
-  padding: 2px;
-}
-.modes__opt { position: relative; display: inline-flex; }
-.modes__opt input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  margin: 0;
-  cursor: pointer;
-}
-.modes__opt span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.25rem;
-  padding: 0 var(--s4);
-  border-radius: var(--r-pill);
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
-  white-space: nowrap;
-  transition: background-color var(--d-fast) var(--ease),
-              color var(--d-fast) var(--ease);
-}
-.modes__opt input:hover + span { color: var(--ink); }
-.modes__opt input:checked + span {
-  background: var(--glide-wash);
-  color: var(--ink);
+.glance__value {
   font-weight: 600;
-}
-.modes__opt input:focus-visible + span {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  font-size: var(--t-lg);
+  color: var(--ink);
+  margin-right: var(--s1);
 }
 
-/* the difference ---------------------------------------------------------- */
 
-/* The one thing this page exists to say. Two products, one axis, read down
-   the column you care about — so it is a real table with real headers, not
-   two marketing cards that happen to sit side by side. */
+/* ── features ───────────────────────────────────────────────────────────── */
+
+.features { display: flex; flex-direction: column; gap: var(--s5); }
+/* Deliberately not cards: eight bordered, rounded, shadowed boxes would give
+   eight equal edges to look at and flatten the whole page. A hairline above
+   each is enough to group a heading with its paragraph. */
+.features__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--s5) var(--s6);
+}
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+  min-width: 0;
+}
+.feature h3 {
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.feature p {
+  font-family: var(--face-prose);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+.feature strong { color: var(--ink); font-weight: 600; }
+
+
+/* ── versus ─────────────────────────────────────────────────────────────── */
+
 .versus {
+  position: relative;
+  padding-top: var(--s6);
   display: flex;
   flex-direction: column;
   gap: var(--s4);
 }
-.versus__table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
+.versus__lede {
+  font-family: var(--face-prose);
+  font-size: var(--t-md);
+  line-height: 1.6;
+  max-width: 56ch;
+  text-wrap: pretty;
 }
+.versus__table { width: 100%; border-collapse: collapse; text-align: left; }
 .versus__table th,
 .versus__table td {
-  padding: var(--s3) var(--s3) var(--s3) 0;
+  padding: var(--s3) var(--s4) var(--s3) 0;
   vertical-align: top;
   border-bottom: 1px solid var(--rule);
 }
@@ -1838,93 +2001,91 @@ body[data-state="reading"]:not(.chrome-on) .session {
   color: var(--ink-soft);
   white-space: nowrap;
 }
-.versus__table thead th:nth-child(3) { color: var(--glide); }
+/* The column this page is arguing for. Named rather than merely coloured, so
+   it still reads with colour unavailable. */
+.versus__table thead .versus__mine { color: var(--glide); }
 .versus__table tbody th {
   font-family: var(--face-data);
   font-size: var(--t-xs);
   font-weight: 400;
   color: var(--ink-soft);
   white-space: nowrap;
-  padding-right: var(--s4);
 }
 .versus__table tbody td {
   font-family: var(--face-prose);
   font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--ink);
-  padding-right: var(--s4);
 }
 .versus__table tbody td:last-child { padding-right: 0; }
+.versus__note { font-family: var(--face-data); font-size: var(--t-sm); }
+.versus__note a { color: var(--accent); text-decoration: none; }
+.versus__note a:hover { text-decoration: underline; }
 
-.versus__note {
-  font-family: var(--face-prose);
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
-  max-width: 34em;
-}
 
-/* document sections ------------------------------------------------------- */
+/* ── install ────────────────────────────────────────────────────────────── */
 
-/* Same document setting as .about on the reader: this page is prose too, and
-   the two should be indistinguishable in the reading. */
-.doc-section {
+.install {
   position: relative;
-  padding-top: var(--s7);
-  max-width: 34em;
-  font-family: var(--face-prose);
-  font-size: var(--t-md);
-  line-height: 1.65;
-  color: var(--ink);
+  padding-top: var(--s6);
   display: flex;
   flex-direction: column;
-  gap: var(--s4);
+  gap: var(--s5);
 }
-.doc-section--wide { max-width: none; }
-.doc-section h2 {
-  font-family: var(--face-prose);
-  font-size: var(--t-xl);
-  font-weight: 600;
-  line-height: 1.2;
-  text-wrap: balance;
+.install__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: var(--s5) var(--s6);
 }
-.doc-section h3 {
+.install__col { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.install__col h3 {
   font-family: var(--face-data);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-soft);
-  margin-top: var(--s5);
-  padding-top: var(--s1);
 }
-.doc-section p { max-width: 34em; }
-.doc-section strong { font-weight: 600; }
-.doc-section em { font-style: italic; }
-.doc-section a { color: var(--accent); }
+.install__col > p,
+.install__note {
+  font-family: var(--face-prose);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  max-width: 56ch;
+  text-wrap: pretty;
+}
+.install__col > p { max-width: 40ch; }
 
-/* numbered install steps: the mono ordinals are data, the steps are prose */
+/* The ordinals are data; the steps are prose. */
 .steps {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s2);
   counter-reset: step;
   list-style: none;
   padding: 0;
+  font-family: var(--face-prose);
+  font-size: var(--t-sm);
+  line-height: 1.5;
 }
 .steps li {
   counter-increment: step;
   display: grid;
-  grid-template-columns: 1.75rem 1fr;
-  gap: var(--s3);
+  grid-template-columns: 1.5rem 1fr;
+  gap: var(--s2);
   align-items: baseline;
 }
 .steps li::before {
   content: counter(step, decimal-leading-zero);
   font-family: var(--face-data);
-  font-size: var(--t-xs);
+  font-size: var(--t-2xs);
   color: var(--ink-soft);
 }
-.steps code, .doc-section code {
+.steps a, .privacy a, .limits a { color: var(--accent); }
+/* Scoped: this stylesheet also dresses the reader, whose text view renders
+   article code and must not pick up a panel fill from a marketing rule. */
+.landing code, .product code {
   font-family: var(--face-data);
   font-size: 0.9em;
   padding: 0.1em 0.35em;
@@ -1933,11 +2094,56 @@ body[data-state="reading"]:not(.chrome-on) .session {
   border-radius: var(--r1);
 }
 
-/* the sibling block on the reader's idle screen --------------------------- */
 
-/* Below the reader's own prose, where somebody who has read what RSVP is will
-   find it. It is a link, not a card with a button in it: the whole point is
-   that it is the same site, one step sideways. */
+/* ── privacy, limits, footers ───────────────────────────────────────────── */
+
+.privacy, .limits {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.privacy { padding-top: var(--s6); }
+.privacy p, .limits p {
+  font-family: var(--face-prose);
+  font-size: var(--t-md);
+  line-height: 1.65;
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+.limits p { font-size: var(--t-sm); color: var(--ink-soft); }
+
+.landing__footer, .product__footer {
+  position: relative;
+  padding-top: var(--s6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.landing__footer p {
+  font-family: var(--face-prose);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  max-width: 60ch;
+}
+.landing__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
+}
+.landing__links a { color: var(--accent); text-decoration: none; }
+.landing__links a:hover { text-decoration: underline; }
+
+
+/* ── the reader's own pointer to the extension ──────────────────────────── */
+
+/* On /read, below the prose that explains what the reader is — which is where
+   somebody who now knows what it does will think to ask whether they have to
+   leave the page to use it. A link, not a card with a button in it: the point
+   is that it is the same site, one step sideways. */
 .sibling {
   position: relative;
   padding-top: var(--s7);
@@ -1971,30 +2177,179 @@ body[data-state="reading"]:not(.chrome-on) .session {
 .idle-footer__sibling { color: var(--accent); text-decoration: none; }
 .idle-footer__sibling:hover { text-decoration: underline; }
 
-/* responsive -------------------------------------------------------------- */
+
+/* ── the guide demonstration, on both pages ─────────────────────────────── */
+
+.glide { display: flex; flex-direction: column; gap: var(--s3); }
+
+/* The prose is real, selectable, screen-reader-readable text in the body
+   face — because that is the claim being made: the extension does not lift
+   the words out of the page or re-set them, it lights the ones already
+   there. The guide is drawn over the top and never touches the text nodes,
+   which is exactly what the extension does to your article. */
+.glide__page {
+  position: relative;
+  padding: var(--s5);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+}
+.glide__page:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.glide__page--mini { padding: var(--s4); }
+
+.glide__prose {
+  position: relative;
+  z-index: 1;
+  font-family: var(--face-prose);
+  font-size: var(--t-lg);
+  line-height: 1.75;
+  max-width: 34em;
+  text-wrap: pretty;
+}
+.glide__page--mini .glide__prose { font-size: var(--t-md); line-height: 1.8; }
+.glide__prose + .glide__prose { margin-top: var(--s4); }
+
+/* Above the text, because that is where the extension's overlay is — one
+   fixed host under documentElement, drawn over the article rather than woven
+   into it. Pointer-transparent throughout: the guide never takes a click away
+   from the page it is reading. */
+.glide__layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.gw { position: relative; }
+
+/* No transition: the sweep is driven frame by frame off the reading clock,
+   the way guide.ts drives it. A CSS transition here would be a second, slower
+   clock fighting the first. */
+.guide-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--glide);
+  filter: drop-shadow(0 1px 1px #193b3826);
+  transform: translate3d(-100px, -100px, 0);
+  will-change: transform;
+}
+.guide-cursor svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* 4px radius, the 130ms cap and the easing curve are guide.ts's .fragment. */
+.guide-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 4px;
+  transform: translate3d(-100px, -100px, 0);
+  will-change: transform, width, height;
+  transition: transform 130ms cubic-bezier(.22, .7, .24, 1),
+              width 130ms cubic-bezier(.22, .7, .24, 1),
+              height 130ms cubic-bezier(.22, .7, .24, 1);
+}
+.guide-box[data-mode="highlight"] { background: var(--glide-fill); }
+.guide-box[data-mode="outline"] { border: 2px solid var(--glide); background: none; }
+
+.glide[data-playing="false"] .guide-cursor,
+.glide[data-playing="false"] .guide-box { opacity: 0.55; }
+
+.glide__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+.glide__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s1) var(--s4);
+}
+.glide__hint {
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+}
+
+/* Three exclusive choices, so radios — not three buttons and a class. The
+   visual is a segmented control; the semantics are a radiogroup. */
+.modes {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  padding: 2px;
+}
+.modes__opt { position: relative; display: inline-flex; }
+.modes__opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.modes__opt span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--s4);
+  border-radius: var(--r-pill);
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+  white-space: nowrap;
+  transition: background-color var(--d-fast) var(--ease), color var(--d-fast) var(--ease);
+}
+.modes__opt input:hover + span { color: var(--ink); }
+.modes__opt input:checked + span {
+  background: var(--glide-wash);
+  color: var(--ink);
+  font-weight: 600;
+}
+.modes__opt input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+
+/* ── responsive ─────────────────────────────────────────────────────────── */
+
+@media (min-width: 52rem) {
+  /* The split becomes a split. The divider is the vertical counterpart of the
+     lit rule: brightest in the middle, fading to nothing at both ends, so it
+     reads as a seam in one surface rather than a border between two boxes. */
+  .split { grid-template-columns: 1fr 1fr; gap: var(--s7); }
+  .half + .half { position: relative; padding-left: var(--s7); }
+  .half + .half::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--s7) / -2);
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom,
+      transparent 0, var(--rule) 18%, var(--gate) 50%, var(--rule) 82%, transparent 100%);
+  }
+}
+
+@media (min-width: 60rem) {
+  .hero { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: var(--s7); }
+}
 
 @media (max-width: 559px) {
-  .page { padding: var(--s4) var(--s4) var(--s7); gap: var(--s5); }
-  .masthead__title { font-size: var(--t-xl); }
+  .landing__main, .product__main {
+    padding: var(--s3) var(--s4) var(--s7);
+    gap: var(--s6);
+  }
   .glide__page { padding: var(--s4); }
   .glide__prose { font-size: var(--t-md); }
   .modes__opt span { padding: 0 var(--s3); font-size: var(--t-xs); }
+  .glance { padding: var(--s4); }
+  .glance__list { gap: var(--s4); }
+  .half__actions .btn { flex: 1 1 auto; }
 
-  /* The table stops being a table and becomes two labelled readings per row,
-     because three columns at 360px is four words per line and unreadable. */
+  /* The table stops being a table and becomes two labelled readings per row:
+     three columns at 360px is four words a line and unreadable. */
   .versus__table, .versus__table tbody, .versus__table tr { display: block; }
   .versus__table thead { display: none; }
-  .versus__table tr {
-    padding-block: var(--s3);
-    border-bottom: 1px solid var(--rule);
-  }
+  .versus__table tr { padding-block: var(--s3); border-bottom: 1px solid var(--rule); }
   .versus__table tr:last-child { border-bottom: 0; }
   .versus__table tbody th,
-  .versus__table tbody td {
-    display: block;
-    border: 0;
-    padding: 0 0 var(--s1);
-  }
+  .versus__table tbody td { display: block; border: 0; padding: 0 0 var(--s1); }
   .versus__table tbody td::before {
     content: attr(data-label) " — ";
     font-family: var(--face-data);
@@ -2006,10 +2361,11 @@ body[data-state="reading"]:not(.chrome-on) .session {
   .versus__table tbody td:last-child::before { color: var(--glide); }
 }
 
-/* The demo is motion over text, which is exactly what reduced motion is
-   about. It does not run: the guide renders once on the opening word, the
-   controls still work, and stepping with the arrow keys still moves it —
-   the user asked for no unrequested animation, not for no product. */
+/* The demonstrations are motion over text, which is exactly what reduced
+   motion is about. Neither auto-runs; the guide renders once on the opening
+   word, the gate holds the sample frame in the markup, and every control —
+   play, mode, speed, the arrow keys, click-a-word — still works. Reduced
+   motion means no unrequested animation, not no product. */
 @media (prefers-reduced-motion: reduce) {
   .guide-box { transition: none; }
 }

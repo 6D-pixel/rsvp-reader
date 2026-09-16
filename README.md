@@ -64,10 +64,25 @@ fallback. Playback auto-pauses when the tab is hidden.
 
 ---
 
+## Three pages
+
+    /            the chooser — which of the two you want
+    /read        the reader (this was `/` until the extension shipped)
+    /wordglide   the extension's product page
+
+`/` used to be the reader. It is now a landing page that offers both products and sends you to
+one, so `/?url=…` — which lives in bookmarklets people dragged to their bar and in links they sent
+each other — is redirected to `/read` by `vercel.json`, and again by `landing.js` if that config is
+ever lost. The bookmarklet on the idle screen now writes `/read?url=` directly.
+
+Neither static page reimplements anything. `flash-demo.js` calls the reader's own `pivotFor`, so
+the letter held in the column on the front page is the letter the reader would hold; `glide-demo.js`
+is mounted by both `/` and `/wordglide`. The shop window cannot drift from the shop.
+
 ## WordGlide — `/wordglide`
 
-The site hosts a second, smaller thing: a page for [WordGlide](https://github.com/6D-pixel/wordglide),
-a browser extension that solves the same problem from the opposite end.
+The site hosts a second product: [WordGlide](https://github.com/6D-pixel/wordglide), a browser
+extension that solves the same problem from the opposite end.
 
 RSVP Reader takes the article **out** of its page and holds it at one column that never moves.
 WordGlide leaves the page completely alone and moves a guide — a cursor, a highlight or an
@@ -83,8 +98,14 @@ obvious and then say which one you want:
 | Speed | 100–1000 wpm | 60–1000 wpm |
 | Best for | a long document you only want to read | a page you also need to *use* |
 
-It is a static document, not a second app: no state machine, no router, one small module for the
-theme control and the demonstration. The demonstration is the reader's hero turned inside out —
+Its page is a product page, not an essay: the pitch, the live demo and the button are in the first
+frame, the detail is a grid of eight short features, and the Chrome Web Store button ships as an
+`aria-disabled` span with a *Coming soon* badge until the listing exists — a primary call to action
+that goes nowhere is worse than one that says so. When the listing lands, two `<span>`s become
+`<a href>`s; the test fails if only one of them does.
+
+It is a static document, not a second app: no state machine, no router, a small module for the
+theme control and one for the demonstration. The demonstration is the reader's hero turned inside out —
 same serif, same real words-per-minute clock, opposite motion — and it is driven by the
 extension's own numbers, read out of `wordglide/src/core.ts` and `src/guide.ts` rather than
 invented for the web page. If those ever drift, `public/js/wordglide.js` is the copy that is wrong.
@@ -99,14 +120,19 @@ anchor, and nothing else".
 ## Layout
 
     api/extract.js       serverless function: fetch → Readability → typed blocks
-    public/index.html    markup for all six states
-    public/wordglide.html  the companion extension's page — see below
-    public/style.css     tokens, the gate, the anchor, both themes
-    public/js/main.js    entry point
+    public/index.html    /          the chooser — two products, two demos
+    public/read.html     /read      the reader: markup for all six states
+    public/wordglide.html  /wordglide   the extension's product page
+    public/style.css     tokens, the gate, the anchor, both themes, §12 the two static pages
+    public/js/main.js    entry point for the reader
     public/app.js        state machine, engine, render, storage
     public/js/tokenize.js  blocks + clause-aware chunker — DOM-free, so it is testable
-    public/js/wordglide.js  theme + the guide demonstration on /wordglide
-    test/                tokenize · boot · wordglide (offline) · pinning · smoke (network)
+    public/js/landing.js   /        wires both demos, redirects legacy /?url=
+    public/js/wordglide.js /wordglide  controls around the shared demo
+    public/js/flash-demo.js  the gate, reusing the reader's own pivot chooser
+    public/js/glide-demo.js  the guide, on the extension's own timings
+    public/js/theme.js       the session theme control, shared by both static pages
+    test/                tokenize · boot · landing · wordglide (offline) · pinning · smoke
 
 Zero framework, no build step, no bundler: native ES modules served as static files, plus one
 serverless function. Vercel zero-config — `public/` is static, `api/` is functions. **The page makes
@@ -123,11 +149,16 @@ own `/api/extract`.
 - `test/tokenize.mjs` — chunker invariants over three fixture shapes × 4 targets × 5 width budgets:
   word sequence rejoins exactly, `startWord` is monotonic, no chunk exceeds its width budget or
   `CHUNK_MAX`, no chunk spans a sentence boundary.
-- `test/boot.mjs` — loads the real `index.html` into a linkedom DOM and drives app.js through every
+- `test/boot.mjs` — loads the real `read.html` into a linkedom DOM and drives app.js through every
   state: load, play, pause, peek and back, seek, read-as-text, finish, read again, escape to idle.
-- `test/wordglide.mjs` — the same treatment for `/wordglide`, plus the two invariants that page
-  lives or dies by: the demo never writes into its own prose, and the theme control edits one field
-  of the shared `rsvp:prefs` rather than replacing the object and wiping your speed.
+- `test/landing.mjs` — the chooser, and the one way moving the reader to `/read` could do real
+  damage: `/?url=…` is in bookmarklets people dragged to their bar months ago. The redirect exists
+  twice, in `vercel.json` and in `landing.js`, and both are asserted — one that exists in only one
+  place is one that stops working the day someone edits the other.
+- `test/wordglide.mjs` — the product page, plus the three invariants it lives or dies by: the demo
+  never writes into its own prose; the Chrome Web Store button is never a link that goes nowhere,
+  and its two copies must agree; and the theme control edits one field of the shared `rsvp:prefs`
+  rather than replacing the object and wiping your speed.
 - `test/smoke.mjs` — the extractor and every SSRF guard below.
 
 ## Security

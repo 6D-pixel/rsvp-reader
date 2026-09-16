@@ -1,4 +1,4 @@
-// Boot + state-machine test. Loads the real index.html into a linkedom DOM,
+// Boot + state-machine test. Loads the real read.html into a linkedom DOM,
 // shims the handful of browser APIs app.js needs, imports app.js unchanged and
 // drives it through every state. No network, no browser.
 //
@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'public/read.html'), 'utf8');
 const dom = parseHTML(html);
 
 const store = new Map();

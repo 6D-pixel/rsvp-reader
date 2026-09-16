@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>WordGlide — a reading guide for the page you are already on</title>
-<meta name="description" content="A browser extension that glides a cursor, highlight or outline through an article word by word, in place. The page keeps its layout, images and links. 60–1000 wpm, Chromium, local only, no tracking." />
+<title>WordGlide</title>
+<meta name="description" content="A free Chrome and Brave extension that glides a cursor, highlight or outline through an article word by word — in the page's own layout, at 60 to 1000 wpm. Nothing is extracted, nothing leaves your browser." />
 <meta name="color-scheme" content="light dark" />
 <link rel="canonical" href="https://speedreader-app.vercel.app/wordglide" />
 <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -13,11 +13,11 @@
 <meta property="og:site_name" content="RSVP Reader" />
 <meta property="og:url" content="https://speedreader-app.vercel.app/wordglide" />
 <meta property="og:title" content="WordGlide — a reading guide for the page you are already on" />
-<meta property="og:description" content="The companion extension to RSVP Reader. Instead of pulling the article out of the page, it leaves the page alone and moves a guide through it, one word at a time." />
+<meta property="og:description" content="Free for Chrome and Brave. It leaves the page alone and moves a guide through it, one word at a time." />
 <meta property="og:image" content="https://speedreader-app.vercel.app/og-wordglide.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="A line of serif prose with one word underlined in green and a small green hand cursor sitting beneath it." />
+<meta property="og:image:alt" content="A line of serif prose with a small green hand cursor sitting beneath one word." />
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="WordGlide — a reading guide for the page you are already on" />
@@ -55,139 +55,208 @@
   "isRelatedTo": {
     "@type": "WebApplication",
     "name": "RSVP Reader",
-    "url": "https://speedreader-app.vercel.app/"
+    "url": "https://speedreader-app.vercel.app/read"
   }
 }
 </script>
 </head>
 
-<!-- One document, no state machine. data-state="idle" only so the shared
-     body rules pick the full --paper ground rather than the reading dim. -->
-<body data-state="idle">
+<body data-state="idle" class="product">
 
 <a class="u-skip" href="#main">Skip to the content</a>
 
 <header class="topbar">
-  <a class="wordmark wordmark--link" href="/">RSVP<span>·Reader</span>
-    <span class="wordmark__back">← back to the reader</span></a>
+  <a class="wordmark wordmark--link" href="/">RSVP<span>·Reader</span></a>
 </header>
 
-<!-- The same session control the reader carries, in the same corner, writing
-     the same stored preference — so the theme you chose there is the theme
-     you arrive here in. -->
 <div class="session">
   <button type="button" class="ground" id="themeToggle" aria-label="Switch to dark theme">
     <span class="ground__disc" aria-hidden="true"><span class="ground__pivot"></span></span>
   </button>
 </div>
 
-<main id="main" class="page">
+<main id="main" class="product__main">
 
-  <section class="masthead">
-    <p class="eyebrow">Companion extension</p>
-    <h1 class="masthead__title">
-      <span class="mark" aria-hidden="true">↗</span>WordGlide
-    </h1>
-    <p class="masthead__lede">The other half of the same idea. RSVP Reader lifts an article
-      out of its page and holds it at one column that never moves. WordGlide does the
-      opposite: it leaves the page completely alone and glides a guide through it, one word
-      at a time, at whatever pace you set.</p>
-  </section>
+  <!-- ══ HERO — the pitch, the demo and the button, all in the first frame ══
+       The demonstration IS the pitch, so it is not below the fold waiting to
+       be scrolled to. Real, selectable prose with the guide drawn over the
+       top: exactly what the extension does to an article. -->
+  <section class="hero">
+    <div class="hero__pitch">
+      <p class="eyebrow hero__kind"><span class="half__dot" aria-hidden="true"></span>Free browser extension</p>
+      <h1 class="hero__title"><span class="mark" aria-hidden="true">↗</span>WordGlide</h1>
+      <p class="hero__thesis">A reading guide for the page you are already on. It leaves the
+        layout, the images, the links and the code exactly where they are, and glides a guide
+        through the words at the pace you set.</p>
 
-  <!-- ══ THE DEMONSTRATION ═══════════════════════════════════════════════
-       The inverse of the reader's hero. There, the column is fixed and the
-       words move through it; here the words are fixed and the guide moves
-       through them. The prose below is real text — select it, read it with a
-       screen reader, or turn JavaScript off and it is still a paragraph. -->
-  <section class="glide" id="glide" data-playing="false" aria-labelledby="demoHeading">
-    <h2 class="u-sr-only" id="demoHeading">A demonstration</h2>
-
-    <div class="glide__page" id="glidePage" tabindex="0" role="group"
-         aria-label="Reading guide demonstration. Space plays or pauses, left and right arrows step a word.">
-      <div class="glide__layer" id="glideLayer" aria-hidden="true">
-        <span class="guide-cursor" id="guideCursor" hidden></span>
-        <span class="guide-box" id="guideBox" hidden></span>
-      </div>
-      <p class="glide__prose">
-        <span class="gw">A</span> <span class="gw">reading</span> <span class="gw">guide</span>
-        <span class="gw">does</span> <span class="gw">not</span> <span class="gw">move</span>
-        <span class="gw">the</span> <span class="gw">words.</span> <span class="gw">It</span>
-        <span class="gw">moves</span> <span class="gw">your</span> <span class="gw">attention</span>
-        <span class="gw">across</span> <span class="gw">them,</span> <span class="gw">at</span>
-        <span class="gw">a</span> <span class="gw">pace</span> <span class="gw">you</span>
-        <span class="gw">set,</span> <span class="gw">on</span> <span class="gw">the</span>
-        <span class="gw">page</span> <span class="gw">exactly</span> <span class="gw">as</span>
-        <span class="gw">its</span> <span class="gw">author</span> <span class="gw">laid</span>
-        <span class="gw">it</span> <span class="gw">out.</span>
+      <!-- TODO: the Chrome Web Store listing is not published yet. When it is,
+           replace this <span> with <a class="btn btn--primary btn--store"
+           href="THE_LISTING_URL">, drop .is-pending and the .cta__soon badge,
+           and do the same to the copy of this button in the install section.
+           Those two are the only places the store is named. -->
+      <p class="cta">
+        <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
+          <span class="btn__store-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          Get it on the Chrome Web Store
+        </span>
+        <span class="cta__soon">Coming soon</span>
       </p>
-      <p class="glide__prose">
-        <span class="gw">The</span> <span class="gw">images</span> <span class="gw">stay.</span>
-        <span class="gw">The</span> <span class="gw">links</span> <span class="gw">stay.</span>
-        <span class="gw">The</span> <span class="gw">code</span> <span class="gw">blocks</span>
-        <span class="gw">stay,</span> <span class="gw">and</span> <span class="gw">the</span>
-        <span class="gw">guide</span> <span class="gw">steps</span> <span class="gw">over</span>
-        <span class="gw">them.</span> <span class="gw">Nothing</span> <span class="gw">is</span>
-        <span class="gw">extracted,</span> <span class="gw">nothing</span>
-        <span class="gw">is</span> <span class="gw">re-typeset,</span> <span class="gw">and</span>
-        <span class="gw">nothing</span> <span class="gw">you</span> <span class="gw">were</span>
-        <span class="gw">about</span> <span class="gw">to</span> <span class="gw">click</span>
-        <span class="gw">has</span> <span class="gw">moved.</span>
-      </p>
+      <p class="cta__alt">Available today by <a href="#installHeading">building it from
+        source</a> — about a minute, and it is the same extension.</p>
     </div>
 
-    <div class="glide__controls">
-      <button type="button" class="btn btn--primary btn--round" id="glidePlay" aria-label="Play the demonstration">
-        <span aria-hidden="true" id="glidePlayGlyph">▶</span>
-      </button>
+    <div class="hero__demo glide" id="glide" data-playing="false">
+      <h2 class="u-sr-only" id="demoHeading">Try it here</h2>
 
-      <div class="modes" role="radiogroup" aria-label="Guide mode">
-        <label class="modes__opt">
-          <input type="radio" name="glideMode" value="cursor" checked />
-          <span>Cursor</span>
-        </label>
-        <label class="modes__opt">
-          <input type="radio" name="glideMode" value="highlight" />
-          <span>Highlight</span>
-        </label>
-        <label class="modes__opt">
-          <input type="radio" name="glideMode" value="outline" />
-          <span>Outline</span>
-        </label>
+      <div class="glide__page" id="glidePage" tabindex="0" role="group"
+           aria-labelledby="demoHeading" aria-describedby="glideKeys">
+        <div class="glide__layer" aria-hidden="true">
+          <span class="guide-cursor" hidden></span>
+          <span class="guide-box" hidden></span>
+        </div>
+        <p class="glide__prose">
+          <span class="gw">A</span> <span class="gw">reading</span> <span class="gw">guide</span>
+          <span class="gw">does</span> <span class="gw">not</span> <span class="gw">move</span>
+          <span class="gw">the</span> <span class="gw">words.</span> <span class="gw">It</span>
+          <span class="gw">moves</span> <span class="gw">your</span> <span class="gw">attention</span>
+          <span class="gw">across</span> <span class="gw">them,</span> <span class="gw">at</span>
+          <span class="gw">a</span> <span class="gw">pace</span> <span class="gw">you</span>
+          <span class="gw">set,</span> <span class="gw">on</span> <span class="gw">the</span>
+          <span class="gw">page</span> <span class="gw">exactly</span> <span class="gw">as</span>
+          <span class="gw">its</span> <span class="gw">author</span> <span class="gw">laid</span>
+          <span class="gw">it</span> <span class="gw">out.</span>
+        </p>
+        <p class="glide__prose">
+          <span class="gw">The</span> <span class="gw">images</span> <span class="gw">stay.</span>
+          <span class="gw">The</span> <span class="gw">links</span> <span class="gw">stay.</span>
+          <span class="gw">Nothing</span> <span class="gw">is</span> <span class="gw">extracted,</span>
+          <span class="gw">and</span> <span class="gw">nothing</span> <span class="gw">you</span>
+          <span class="gw">were</span> <span class="gw">about</span> <span class="gw">to</span>
+          <span class="gw">click</span> <span class="gw">has</span> <span class="gw">moved.</span>
+        </p>
       </div>
 
-      <div class="stepper" role="group" aria-label="Speed">
-        <button type="button" class="stepper__btn" id="glideWpmDown" aria-label="Slower">−</button>
-        <span class="stepper__value data" id="glideWpmValue" aria-live="off">250 <span class="stepper__unit">wpm</span></span>
-        <button type="button" class="stepper__btn" id="glideWpmUp" aria-label="Faster">+</button>
+      <div class="glide__controls">
+        <button type="button" class="btn btn--primary btn--round" id="glidePlay" aria-label="Play the demonstration">
+          <span aria-hidden="true" id="glidePlayGlyph">▶</span>
+        </button>
+
+        <div class="modes" role="radiogroup" aria-label="Guide mode">
+          <label class="modes__opt">
+            <input type="radio" name="glideMode" id="modeCursor" value="cursor" checked />
+            <span>Cursor</span>
+          </label>
+          <label class="modes__opt">
+            <input type="radio" name="glideMode" id="modeHighlight" value="highlight" />
+            <span>Highlight</span>
+          </label>
+          <label class="modes__opt">
+            <input type="radio" name="glideMode" id="modeOutline" value="outline" />
+            <span>Outline</span>
+          </label>
+        </div>
+
+        <div class="stepper" role="group" aria-label="Speed">
+          <button type="button" class="stepper__btn" id="glideWpmDown" aria-label="Slower">−</button>
+          <span class="stepper__value data" id="glideWpmValue" aria-live="off">250 <span class="stepper__unit">wpm</span></span>
+          <button type="button" class="stepper__btn" id="glideWpmUp" aria-label="Faster">+</button>
+        </div>
       </div>
+
+      <p class="glide__foot">
+        <span class="glide__hint" id="glideKeys">Space plays · ← → step a word · click a word to start there</span>
+        <span class="glide__hint data" id="glideStatus"></span>
+      </p>
     </div>
-
-    <p class="glide__foot">
-      <span class="glide__hint">space play · ← → word · click a word to start there</span>
-      <span class="glide__hint data" id="glideStatus"></span>
-    </p>
   </section>
 
-  <!-- ══ THE DIFFERENCE ══════════════════════════════════════════════════ -->
-  <section class="versus doc-section doc-section--wide rule-lit-before" aria-labelledby="versusHeading">
-    <h2 id="versusHeading">Which one you want</h2>
-    <p>They solve the same problem from opposite ends, and the honest answer is that most
-      people use both. The question is only whether you want the words brought to you, or
-      your eye walked through them where they already are.</p>
+  <!-- ══ AT A GLANCE ═════════════════════════════════════════════════════
+       What a person wants to know before installing anything, as numbers.
+       One band read across, not eight cards. -->
+  <section class="glance" aria-label="At a glance">
+    <dl class="glance__list">
+      <div><dt>Speed</dt><dd><b class="glance__value">60–1000</b> wpm</dd></div>
+      <div><dt>Guide styles</dt><dd><b class="glance__value">3</b> cursor, highlight, outline</dd></div>
+      <div><dt>Permissions</dt><dd><b class="glance__value">3</b> and no host access</dd></div>
+      <div><dt>Data sent anywhere</dt><dd><b class="glance__value">None</b></dd></div>
+      <div><dt>Price</dt><dd><b class="glance__value">Free</b> no account</dd></div>
+    </dl>
+  </section>
+
+  <!-- ══ WHAT YOU GET ════════════════════════════════════════════════════ -->
+  <section class="features" aria-labelledby="whatHeading">
+    <h2 class="section-title" id="whatHeading">What you get</h2>
+    <ul class="features__grid">
+      <li class="feature">
+        <h3>Three ways to be guided</h3>
+        <p>A <strong>cursor</strong> under the line — hand, dot or arrow, sized to taste, the dot
+          leaving a short trail behind it. A <strong>highlight</strong> over each word, or groups
+          of up to four. An <strong>outline</strong> around the word and nothing else.</p>
+      </li>
+      <li class="feature">
+        <h3>It glides, it doesn't blink</h3>
+        <p>Every guide travels continuously across the word and the gap to the next one. That is
+          the difference between something you can follow and something you have to chase.</p>
+      </li>
+      <li class="feature">
+        <h3>It picks its own colour</h3>
+        <p>It reads the actual background behind the text and goes dark green on a light article,
+          pale green on a dark one. Or pick green, blue, purple, red, orange or black yourself.</p>
+      </li>
+      <li class="feature">
+        <h3>You choose the passage</h3>
+        <p>Start at the top, or click any word. Set an end word. Select text before you activate
+          and that becomes the passage. If it grabs the wrong block, point at the right one.</p>
+      </li>
+      <li class="feature">
+        <h3>Pauses that sound like reading</h3>
+        <p>A comma gets 1.25×, a sentence end 1.5×, a paragraph 1.8×. New lines get a 120 ms
+          settle, so your eye arrives before the guide does. No word is ever skipped.</p>
+      </li>
+      <li class="feature">
+        <h3>Scrolls without losing you</h3>
+        <p>The page eases itself along to keep the word in a comfortable band. Touch it, scroll it,
+          switch tabs — it stops instantly and stays stopped until you say otherwise.</p>
+      </li>
+      <li class="feature">
+        <h3>Gets out of the way</h3>
+        <p>The panel collapses to a small circle you can drag anywhere, or hide entirely while the
+          guide keeps running. Space plays, Esc pauses, Alt with ← → steps a word.</p>
+      </li>
+      <li class="feature">
+        <h3>Reads real pages</h3>
+        <p>Ordinary articles and rendered GitHub READMEs: headings, lists, quotes, links and
+          inline code. Navigation, fenced code blocks and tables are stepped over.</p>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ══ WHICH ONE ═══════════════════════════════════════════════════════ -->
+  <section class="versus rule-lit-before" aria-labelledby="versusHeading">
+    <h2 class="section-title" id="versusHeading">WordGlide or RSVP Reader?</h2>
+    <p class="versus__lede">They solve the same problem from opposite ends. If you would have hit
+      reader mode, use the reader. If closing the page would lose you something — the diagram, the
+      code block, the link you were about to follow — use WordGlide.</p>
 
     <table class="versus__table">
       <thead>
         <tr>
           <th scope="col"><span class="u-sr-only">Aspect</span></th>
           <th scope="col">RSVP Reader</th>
-          <th scope="col">WordGlide</th>
+          <th scope="col" class="versus__mine">WordGlide</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <th scope="row">Where you read</th>
-          <td data-label="RSVP Reader">Here, on this site</td>
-          <td data-label="WordGlide">On whatever page you are already on</td>
+          <td data-label="RSVP Reader">On the site</td>
+          <td data-label="WordGlide">The page you are already on</td>
         </tr>
         <tr>
           <th scope="row">What moves</th>
@@ -196,158 +265,95 @@
         </tr>
         <tr>
           <th scope="row">The page</th>
-          <td data-label="RSVP Reader">Extracted — navigation, ads and images stripped out</td>
-          <td data-label="WordGlide">Untouched — layout, images, links and code all stay</td>
-        </tr>
-        <tr>
-          <th scope="row">The unit</th>
-          <td data-label="RSVP Reader">1–4 words flashed at a fixed anchor</td>
-          <td data-label="WordGlide">1 word lit where it sits, or 1–4 as a highlighted group</td>
+          <td data-label="RSVP Reader">Extracted — nav, ads and images stripped</td>
+          <td data-label="WordGlide">Untouched — everything stays</td>
         </tr>
         <tr>
           <th scope="row">Speed</th>
-          <td data-label="RSVP Reader">100–1000 wpm, default 350</td>
-          <td data-label="WordGlide">60–1000 wpm, default 250</td>
-        </tr>
-        <tr>
-          <th scope="row">Losing your place</th>
-          <td data-label="RSVP Reader">Peek: the paragraph, with the words you are on lit</td>
-          <td data-label="WordGlide">Cannot really happen — the paragraph never left</td>
+          <td data-label="RSVP Reader">100–1000 wpm</td>
+          <td data-label="WordGlide">60–1000 wpm</td>
         </tr>
         <tr>
           <th scope="row">You need</th>
-          <td data-label="RSVP Reader">A link, or the text. Any browser</td>
-          <td data-label="WordGlide">A Chromium desktop browser and the extension installed</td>
-        </tr>
-        <tr>
-          <th scope="row">Best for</th>
-          <td data-label="RSVP Reader">Getting through a long document you only want to read</td>
-          <td data-label="WordGlide">A page you also need to use — docs, a README, anything with code</td>
+          <td data-label="RSVP Reader">A link. Any browser</td>
+          <td data-label="WordGlide">Chrome or Brave on desktop</td>
         </tr>
       </tbody>
     </table>
-
-    <p class="versus__note">Put plainly: if you would have opened reader mode, use RSVP
-      Reader. If closing the page and pasting its link somewhere would have lost you
-      something — the diagram, the code block, the link you were about to follow — use
-      WordGlide.</p>
-  </section>
-
-  <!-- ══ WHAT IT DOES ════════════════════════════════════════════════════ -->
-  <section class="doc-section rule-lit-before" aria-labelledby="aboutHeading">
-    <h2 id="aboutHeading">What it does</h2>
-    <p>WordGlide is a browser extension. You open an article, click the extension, and a
-      small panel appears over the page. Choose where to start and it walks a visual guide
-      through the prose at your pace — the same thing a finger under the line does, minus
-      the finger.</p>
-    <p>Nothing on the page is rewritten to do this. No word is wrapped in a tag, no text is
-      replaced, and the guide itself is drawn in a separate overlay that ignores clicks. The
-      article underneath stays exactly as selectable, as linkable and as scrollable as it
-      was before you arrived.</p>
-
-    <h3>Three ways to be guided</h3>
-    <p>A <strong>cursor</strong> travels under the line — a hand, a dot or an arrow, sized to
-      taste, with the dot leaving a short trail that fades behind it. A
-      <strong>highlight</strong> washes each word, or groups of up to four, and a group is
-      never allowed to straddle a line or a paragraph. An <strong>outline</strong> draws a
-      thin box around the word and nothing else. All three glide continuously rather than
-      jumping, which is the difference between a guide you can follow and a flicker you
-      have to chase.</p>
-
-    <h3>It picks its own colour</h3>
-    <p>The default composites the actual background behind the text and picks dark green on
-      a light article, pale green on a dark one — so it stays legible on a site whose theme
-      does not match your browser's. Green, blue, purple, red, orange and black are there if
-      you would rather choose. Background images and gradients are not sampled, so those are
-      the case where you pick manually.</p>
-
-    <h3>You choose the passage</h3>
-    <p>Reading starts at the top of the detected article, or from any word you click, and
-      runs to the end or to an end word you set. Select text before you activate and that
-      selection becomes the passage. If the detection picks the wrong block — a sidebar, a
-      comment thread — <em>Choose a different reading area</em> highlights the container
-      under your mouse so you can point at the right one.</p>
-
-    <h3>Pace, and the pauses that belong to it</h3>
-    <p>60 to 1000 words per minute, default 250. Punctuation earns a longer beat: a comma,
-      colon or semicolon 1.25×, a sentence end 1.5×, the end of a paragraph 1.8× — and common
-      abbreviations are not mistaken for sentence ends. A new line gets a 120 ms settling
-      pause before the guide carries on, so the eye arrives before the motion does. Words
-      are never skipped to make up time.</p>
-
-    <h3>Scrolling that does not lose you</h3>
-    <p>When the next word falls outside the comfortable reading band, the page scrolls itself
-      — eased over 450 to 1800 ms depending on the distance, landing the word around 55%
-      down the visible region rather than at the very edge. Touch the page, scroll it
-      yourself, switch tabs or open a dialog and the guide pauses immediately and stays
-      paused until you say otherwise. It never quietly resumes.</p>
-
-    <h3>The controls get out of the way</h3>
-    <p>Once reading starts, the panel collapses to a small translucent circle you can drag
-      anywhere. Click it to pause and expand it again. If you would rather see nothing at
-      all, one switch in the extension popup hides the panel and the circle without stopping
-      the guide. <strong>Space</strong> plays and pauses, <strong>Esc</strong> pauses or
-      cancels a selection, and <strong>Alt</strong> with the arrow keys steps a word at a
-      time — while ordinary typing in inputs and text fields keeps working normally.</p>
-
-    <h3>Reduced motion is honoured</h3>
-    <p>If your system asks for reduced motion, the travel and the dot's trail are switched
-      off and the guide repositions instantly instead; auto-scroll stops animating too. The
-      product still works — it simply stops moving between the places it has to be.</p>
+    <p class="versus__note"><a href="/read">Open RSVP Reader →</a></p>
   </section>
 
   <!-- ══ INSTALL ═════════════════════════════════════════════════════════ -->
-  <section class="doc-section rule-lit-before" aria-labelledby="installHeading">
-    <h2 id="installHeading">Installing it</h2>
-    <p>WordGlide is not in the Chrome Web Store yet. It installs the way any unpacked
-      extension does, which takes about a minute and needs Node 22.18 or newer to build
-      once.</p>
-    <ol class="steps">
-      <li>Clone <a href="https://github.com/6D-pixel/wordglide">github.com/6D-pixel/wordglide</a>
-        and run <code>npm install</code> then <code>npm run build</code>. That writes the
-        loadable extension into <code>dist/</code>.</li>
-      <li>Open <code>chrome://extensions</code>, or <code>brave://extensions</code> on Brave.</li>
-      <li>Turn on <strong>Developer mode</strong>.</li>
-      <li>Click <strong>Load unpacked</strong> and choose the project's <code>dist</code> folder.</li>
-      <li>Pin WordGlide from the browser's extensions menu, open an article, and click it.</li>
-    </ol>
-    <p>On first open it offers a walkthrough that runs on the page you are actually on rather
-      than a mock-up: it waits for you to pick a word, change the speed and press space, and
-      the speed you set during it is a real setting, not a rehearsal. There is a small
-      offline practice passage too, if you would rather not aim it at a real article yet.</p>
-  </section>
+  <section class="install rule-lit-before" aria-labelledby="installHeading">
+    <h2 class="section-title" id="installHeading">Get it</h2>
 
-  <!-- ══ WHAT IT WORKS ON ════════════════════════════════════════════════ -->
-  <section class="doc-section rule-lit-before" aria-labelledby="scopeHeading">
-    <h2 id="scopeHeading">What it works on</h2>
-    <p>Desktop Chromium browsers — Chrome and Brave, version 120 or later — on ordinary
-      left-to-right HTML articles and on rendered GitHub READMEs. Headings, paragraphs,
-      lists, quotations, links and inline code are all read. Navigation, hidden content,
-      form controls, fenced code blocks and tables are stepped over rather than read aloud
-      word by word.</p>
-    <p>It cannot run where extensions are not allowed to: the browser's own internal pages,
-      the extension store, the built-in PDF viewer, text painted into a canvas, embedded
-      frames and closed shadow roots. Very unusual layouts may need you to scroll the
-      passage into view or point at a smaller reading area. No claim is made that any of
-      this improves comprehension, or that there is one speed that suits everybody.</p>
+    <div class="install__grid">
+      <div class="install__col">
+        <h3>The easy way</h3>
+        <p>The Chrome Web Store listing is on its way: one click, automatic updates, Chrome and
+          Brave both.</p>
+        <p class="cta">
+          <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
+            <span class="btn__store-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </span>
+            Get it on the Chrome Web Store
+          </span>
+          <span class="cta__soon">Coming soon</span>
+        </p>
+      </div>
+
+      <div class="install__col">
+        <h3>Today, from source</h3>
+        <p>Needs Node 22.18 or newer, once.</p>
+        <ol class="steps">
+          <li>Clone <a href="https://github.com/6D-pixel/wordglide">github.com/6D-pixel/wordglide</a>,
+            then <code>npm install &amp;&amp; npm run build</code>.</li>
+          <li>Open <code>chrome://extensions</code> — or <code>brave://extensions</code>.</li>
+          <li>Turn on <strong>Developer mode</strong>.</li>
+          <li>Click <strong>Load unpacked</strong> and pick the <code>dist</code> folder.</li>
+          <li>Pin it, open an article, click it.</li>
+        </ol>
+      </div>
+    </div>
+
+    <p class="install__note">The first time you open it, it offers a walkthrough that runs on the
+      page you are actually on rather than a mock-up. It waits for you to pick a word, change the
+      speed and press space — and the speed you set during it is a real setting, not a rehearsal.</p>
   </section>
 
   <!-- ══ PRIVACY ═════════════════════════════════════════════════════════ -->
-  <section class="doc-section rule-lit-before" aria-labelledby="privacyHeading">
-    <h2 id="privacyHeading">Privacy</h2>
-    <p>The same answer as the reader's, for the same reason. WordGlide runs entirely in your
-      browser, on the page you activated it on. It asks for temporary access to the current
-      tab, permission to inject its script, and local storage for your preferences —
-      speed, guide mode, cursor appearance, colour, toolbar position and whether you have
-      dismissed the introduction. That is the whole permission list:
-      <code>activeTab</code>, <code>scripting</code>, <code>storage</code>.</p>
-    <p>No article text is sent anywhere. There is no server, no account, no reading history
-      and no analytics. The one outbound request it can make is opening the example blog
-      post in the walkthrough, and only if you click that button.</p>
+  <section class="privacy rule-lit-before" aria-labelledby="privacyHeading">
+    <h2 class="section-title" id="privacyHeading">It doesn't phone home</h2>
+    <p>WordGlide runs entirely in your browser, on the page you activated it on. No server, no
+      account, no reading history, no analytics. Article text is never sent anywhere, because
+      there is nowhere for it to be sent.</p>
+    <p>It asks for exactly three things — temporary access to the current tab, permission to inject
+      its script, and local storage for your settings: <code>activeTab</code>,
+      <code>scripting</code>, <code>storage</code>. No standing access to any site. The one
+      outbound request it can make is opening the example article in the walkthrough, and only if
+      you click that button.</p>
   </section>
 
-  <footer class="doc-section rule-lit-before">
-    <p><a href="/">← Back to RSVP Reader</a> — paste a link and read it here instead.</p>
+  <section class="limits" aria-labelledby="limitsHeading">
+    <h2 class="section-title" id="limitsHeading">Where it won't work</h2>
+    <p>Desktop Chromium only, on left-to-right pages. It cannot run where extensions are not
+      allowed to: the browser's own pages, the extension store, the built-in PDF viewer, text
+      drawn into a canvas, embedded frames and closed shadow roots. Unusual layouts may need you
+      to point it at a smaller reading area. And no claim is made that this improves comprehension,
+      or that one speed suits everybody.</p>
+  </section>
+
+  <footer class="product__footer rule-lit-before">
+    <p class="landing__links">
+      <a href="/">Home</a>
+      <a href="/read">RSVP Reader</a>
+      <a href="https://github.com/6D-pixel/wordglide">Source</a>
+    </p>
   </footer>
 
 </main>

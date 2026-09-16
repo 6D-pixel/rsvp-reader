@@ -1479,7 +1479,7 @@ function boot() {
   el.bookmarklet.setAttribute(
     'href',
     "javascript:void(location.href='" + location.origin +
-      "/?url='+encodeURIComponent(location.href))"
+      "/read?url='+encodeURIComponent(location.href))"
   );
 
   if (hasReadBefore()) document.body.classList.remove('first-run');
