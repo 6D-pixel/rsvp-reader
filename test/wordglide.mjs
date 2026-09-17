@@ -90,8 +90,18 @@ check('clicking a word moves the guide to it',
 
 const cursor = dom.document.querySelector('.guide-cursor');
 const box = dom.document.querySelector('.guide-box');
+const trailLayer = dom.document.querySelector('.guide-trail');
 check('the guide is drawn outside the prose',
   !cursor.closest('.glide__prose') && !box.closest('.glide__prose'));
+check('the trail is drawn outside the prose too',
+  trailLayer !== null && !trailLayer.closest('.glide__prose'));
+
+// The shape is load-bearing: the trail is what shows the motion, and the hand
+// does not leave one. Swapping the icon back would quietly remove the whole
+// reason this demo runs a cursor at all.
+check('the demo runs the extension dot, not its default hand',
+  /<circle[^>]*r="16"/.test(cursor.innerHTML) && !/M11 17V5/.test(cursor.innerHTML),
+  cursor.innerHTML.slice(0, 60));
 check('driving the guide leaves the prose identical',
   flat([...dom.document.querySelectorAll('.glide__prose')]).join(' | ') === proseBefore.join(' | '));
 check('no word carries a class or style the demo added',
@@ -221,6 +231,7 @@ const blocks = [
 ];
 for (const [label, re] of blocks) {
   check(`--glide is defined under ${label}`, /--glide:\s*#/i.test(re.exec(css)?.[0] || ''));
+  check(`--dot is defined under ${label}`, /--dot:\s*#/i.test(re.exec(css)?.[0] || ''));
 }
 
 // The reader's direction survives only while --signal means "the anchor, and
@@ -232,6 +243,57 @@ check('the guide never borrows the reader anchor colour',
   !/\.guide-[a-z]+[^{]*\{[^}]*var\(--signal\)/.test(section12));
 check('the guide is pointer-transparent, like the extension overlay',
   /\.glide__layer \{[^}]*pointer-events:\s*none/.test(section12));
+
+// A grid or flex container makes an item of every child, and the children of an
+// install step are the <a>, the <code> and the <strong> inside its sentence.
+// That shipped: each one was promoted out of the text into the 1.5rem ordinal
+// track and overprinted the words beside it. The ordinal is out of flow now.
+check('an install step is not a grid or flex container',
+  !/\.steps li \{[^}]*display:\s*(?:grid|flex)/.test(section12));
+check('the ordinal is positioned out of the step, not tracked beside it',
+  /\.steps li::before \{[^}]*position:\s*absolute/.test(section12));
+
+// The front page hides the native cursor. Two rules make that safe and both
+// have to survive: the text fields keep their caret, and every rule is scoped
+// to a class that only cursor.js sets, so a page without it is untouched.
+check('hiding the cursor is scoped to .has-pointer',
+  /body\.has-pointer[\s\S]{0,60}cursor:\s*none/.test(css)
+  && !/\n\s*\*\s*\{[^}]*cursor:\s*none/.test(css));
+check('text fields keep their caret under the custom pointer',
+  /body\.has-pointer textarea \{ cursor: text/.test(css));
+check('both pages take the custom pointer',
+  html.includes('js/cursor.js') && reader.includes('js/cursor.js'));
+// The demonstration panel draws the real guide. A second red dot roaming the
+// same box would be arguing against the claim the page is making, so the
+// pointer gives that panel back to the browser — in CSS and in the shape it
+// picks, because either one alone leaves half a cursor behind.
+check('the pointer cedes the demonstration panel',
+  /body\.has-pointer \.glide__page[\s\S]{0,80}cursor:\s*auto/.test(css)
+  && /\[data-shape="cede"\] \.pointer__dot/.test(css));
+
+// ── the footer ──────────────────────────────────────────────────────────
+// Same component on both pages, and its job is the other product: whichever
+// page you are on, the footer offers the one you are not.
+for (const [label, src, here, there] of [
+  ['the product page', html, '/wordglide', '/'],
+  ['the reader', reader, '/', '/wordglide'],
+]) {
+  const { document: d } = parseHTML(src);
+  const foot = d.querySelector('footer.sitefoot');
+  check(`${label} carries the footer`, foot !== null);
+  check(`${label} footer offers the other product`,
+    foot?.querySelector(`a.sitefoot__cross[href="${there}"]`) !== null);
+  check(`${label} footer does not link back to itself`,
+    foot?.querySelector(`a.sitefoot__cross[href="${here}"]`) === null);
+  check(`${label} footer names both sources`,
+    foot?.querySelectorAll('a[href^="https://github.com/6D-pixel/"]').length === 2,
+    String(foot?.querySelectorAll('a[href^="https://github.com/6D-pixel/"]').length));
+  check(`${label} footer carries the dot at the anchor`,
+    foot?.querySelector('.sitefoot__dot') !== null
+    && foot?.classList.contains('rule-lit-before') === true);
+}
+check('the footer dot sits on --anchor, not a number of its own',
+  /\.sitefoot__dot \{[^}]*left:\s*var\(--anchor\)/.test(css));
 // One stylesheet dresses three pages; a bare element selector in §12 would
 // reach into the reader's own text view.
 check('section 12 styles no bare element selector',

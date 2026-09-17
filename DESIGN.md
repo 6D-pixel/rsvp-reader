@@ -491,197 +491,299 @@ See the returned inventory. Two invariants the implementer must not break:
 
 ---
 
-## 9. `/wordglide`, and the nav that reaches it
+## 9. Cool slate — the pass that fixed the gate
 
-Added after v2 shipped, when the site gained a second product. `public/wordglide.html` is a static
-document served by the same stylesheet and the same session control. It is not a seventh state: no
-`data-state` transitions, no router, no engine. `body` carries `data-state="idle"` only so the
-shared base rules pick the full `--paper` ground rather than the reading dim, plus `.product` so
-§12's rules cannot reach the reader.
+> **Superseded by §10 for colour.** The shape this pass settled — flat ground, alternating bands,
+> demonstration first on both pages, 17px body — is still the design. Only the hues moved, and
+> §10 says where to. §9.1 is kept in full because it is the record of a live product bug and the
+> recipe for catching it again.
 
-**The home page is the reader.** It was briefly a two-product chooser; that was the wrong shape —
-the front door of a reading tool should be the thing you read with, not a menu standing in front of
-it. `/read` existed for a day and now redirects to `/`, and `test/wordglide.mjs` fails if that
-redirect is removed. `/?url=…` is native again, so the bookmarklet writes `/?url=` as it always did.
+Replaces the Blueprint pass, which replaced the warm-paper original. Specified with the client
+before any code this time, which is why the shape stuck.
 
-### 9.1 The nav
+| | |
+|---|---|
+| Palette | Cool slate — a hint of blue in the greys, no warmth |
+| Ground | **Flat.** No texture, no gradient, no grid. Structure comes from alternating bands. |
+| Default theme | Follows the system; both themes get equal care |
+| Both pages | The live demonstration first and at full width, then the words, then the action |
+| Type | `--t-md` 17px and the whole scale with it |
 
-One sticky bar, on both pages: wordmark, `Reader`, `WordGlide`. It is the whole switching
-mechanism — the products are named and reachable, and nothing else on either page has to carry
-that job.
+### 9.1 The bug this pass was really about
 
-It carries **`.topbar` as well as `.nav`, deliberately.** §4 already hides `.topbar` in every
-reading state, and the bar has to obey that: the reader's entire direction is that the chrome
-leaves once words are moving, and a nav that stayed would be the one element on screen
-contradicting it. The test asserts the class is still there, because a rename would silently
-resurrect the bar mid-read.
+The client could not tell whether the gate was working: *"lines above and below, words appearing
+in middle of it, but the words are not really in the center part."*
 
-Three smaller decisions:
+Measured in a browser rather than reasoned about — the anchor rails sat at x=633.1 and the pivot
+glyph at x=766.2. **133px apart**, with the flash box 158px tall instead of ~53.
 
-- **Text, not pills.** Two destinations do not need two buttons. The current one is marked by
-  weight *and* a 2px underline in `--accent`, so it still reads with colour unavailable.
-- **The bar's own underline is the lit rule** — brightest at `--anchor`, fading to nothing at both
-  ends — so even the nav is off-centre in the way the reading surface is.
-- **It sits at `z-index: 39`, one below `.session`.** The gutter keeps them from overlapping at
-  all, but if that ever slips, the theme disc stays on top and stays clickable rather than being
-  swallowed by the bar — which is the exact defect §11 was rebuilt to fix once already.
+`.flash` is `white-space: pre`, and both `.flash` elements carried a newline plus twelve spaces of
+indentation before `<span class="pivot">`. Under `pre`, that whitespace *renders*: the newlines
+became blank lines and the indent became spaces that shoved the pivot off the anchor. So the
+product's central claim — one letter pinned to the column the hairlines mark — was false in the
+shipped reader, not just in the demo. It had been true since the gate was built.
 
-The ground under the page is a fixed gradient layer, so a flat fill on the bar would show a seam.
-It uses a `color-mix` tint plus a backdrop blur, with opaque `--paper` declared first as the
-fallback.
+Both elements are now whitespace-free with a comment on each saying why, because it is invisible
+in the source and the next person to tidy the indentation will reintroduce it. Any line break
+inside a `.flash` must fall *within a tag*.
 
-### 9.2 What the page has to argue
+**Verify it numerically, never by eye.** `test`-adjacent check, run against a deployment:
 
-Two products on one site is a liability unless the difference is stated in one breath. The page is
-built around one sentence:
+```js
+Math.abs(pivotGlyphRect.left - railRect.left)  // must be < 3; was 133.1
+flashRect.height                                // ~53 at 48px type; was 158
+```
 
-> RSVP Reader lifts the article **out** of its page and holds it at a column that never moves.
-> WordGlide leaves the page alone and moves a guide **through** it.
+### 9.2 Colour — superseded, see §10.2
 
-Every design decision on it is the opposite of the corresponding one on the reader:
+Four theme blocks, as always. `--paper-alt` is new and carries the second band. The values below
+are the slate set; §10.2 has the green one that replaced it.
 
-| | Reader (`/`) | `/wordglide` |
+| Token | Light | Dark | On `--paper` |
+|---|---|---|---|
+| `--paper` | `#FAFBFC` | `#0D1117` | the ground |
+| `--paper-alt` | `#EFF2F6` | `#161B22` | the band |
+| `--panel` | `#FFFFFF` | `#1C232C` | input, demo surface |
+| `--ink` | `#1C2430` | `#E6EDF3` | 14.1:1 |
+| `--ink-soft` | `#5A6675` | `#8B98A8` | 5.7:1 |
+| `--accent` | `#2563EB` | `#6BA6FF` | 5.0:1 |
+| `--signal` | `#B45309` | `#FBBF24` | 5.4:1 |
+| `--glide` | `#15803D` | `#4ADE80` | 5.1:1 |
+
+The accent is `#2563EB`, not the `#2F6FEB` it was chosen as: that measured **4.43:1**, under the
+line for body text. Worth stating because the difference is invisible and the failure is not.
+
+`--signal` is the only warm value in the set and exists for a single glyph. That is the whole
+reason the rest runs cool — §1's rule survives every redesign: *when you see warm, you are looking
+at the anchor.*
+
+### 9.3 The ground, and the band
+
+Flat in every theme and every state. `--grid`, `--paper-size` and both grid grounds are gone;
+`body::before` paints `--paper` and nothing else.
+
+Structure is `.band`, which puts a section on `--paper-alt`:
+
+```css
+.band {
+  background: var(--paper-alt);
+  box-shadow: 0 0 0 100vmax var(--paper-alt);
+  clip-path: inset(0 -100vmax);
+}
+```
+
+The shadow paints the tint out to the window on both sides without the element leaving its
+container, so sections keep their max-width and gutter; the clip trims the overhang, which is what
+stops it producing a horizontal scrollbar. **Nothing is ever drawn behind running text** — that was
+the failure of the grid, and it is the rule this replaces it with.
+
+No reading-state override is needed: `#idleView` is `[hidden]` while reading.
+
+### 9.4 Both pages lead with the demonstration
+
+The gate is 14rem and spans the sheet; `/wordglide` stacks rather than splitting so its demo is
+full size too. Two columns would have put each demo in whichever track it was given, and the demo
+is the argument both pages make.
+
+**The gate carries a caption**: *"A live demonstration — the article is running past one fixed
+point at 350 words per minute."* Nothing on the page had ever said the moving words were
+deliberate, which is how the product's signature behaviour came to read as a fault. A sentence
+fixes what more drawing could not.
+
+The nav wordmark is a `<p>`, so each page's one `<h1>` is its claim.
+
+### 9.5 What was removed, and why
+
+The Blueprint dimension line and callout annotated the home gate with `38%` and a leader. They
+went. Drawing *more* lines beside a gate somebody already found confusing was the opposite of what
+it needed.
+
+The figure on `/wordglide` survives, because it does something prose cannot: it shows the sweep,
+the line-return and the 120 ms settle at once, with the diagonal the guide does not take drawn
+faint, directly beside the live demo they can be checked against.
+
+### 9.6 Things measured, not assumed
+
+Every one of these was found by screenshotting and measuring a real deployment, and none would
+have been caught by reading the CSS:
+
+- `.pre` / `.post` inherit `--signal` from `.pivot`, so the whole flash took the anchor colour.
+- The whitespace bug above.
+- `.dim` measured 38% of the stage while `--anchor` resolves against `.gate`, which is capped and
+  centred — the line pointed at blank paper.
+- `em` resolves against the element's *own* font size: the same offset meant 68px on `.dim` (which
+  inherits the gate's 48px) and 15px on `.callout` (11px mono), so one annotation clipped out of
+  the box and the other landed on the word it labelled.
+- `.topbar` still carried `max-width: 46rem` from the original design, so the full-bleed nav
+  painted a 736px panel floating in the middle of the window.
+
+### 9.7 Accessibility
+
+- Contrast verified per table above; every value past 4.5:1 on the ground it sits on.
+- The demo prose on `/wordglide` is content and is never `aria-hidden`; only the guide layer is.
+- Exactly one `<h1>` per page, and one `aria-current="page"` in the nav.
+- `#glideStatus` is a plain readout, deliberately not a live region — it changes up to sixteen
+  times a second.
+- The nav fits at 360px with 8px clear of the session disc, measured.
+
+
+## 10. The extension's green — the current direction
+
+The client asked for the site to be themed in the colours the extension actually uses, for the
+demonstration to run the red dot instead of the hand, for the *Get it* section to be fixed, and for
+the reader's page to stop explaining itself at length and do something enjoyable instead.
+
+None of the colours below were picked to look like the extension. They are read out of
+`wordglide/src` and pasted:
+
+| From | Value | Where it lands here |
 |---|---|---|
-| Hero | the gate, centred on `--anchor`, sans, one flash at a time | a paragraph, left-aligned, serif, all of it visible at once |
-| What moves in the hero | the words | the guide |
-| Reading face | `--face-flash` (sans is the display face) | `--face-prose` — the thing demonstrated *is* page prose |
-| Signal | `--signal`, amber, one glyph | `--glide`, green, one guide |
+| `core.ts` `palette.green` | `#386c46` | `--accent`, `--glide` (light) |
+| `theme.ts` dark-surface guide | `#b7f58b` | `--accent`, `--glide` (dark) |
+| `guide.ts` `.fragment` fill | `#edc961` | `--signal` (dark), `--glide-fill` |
+| `guide.ts` cursor fill | `#fffdf5` | `--panel` (light) |
+| `core.ts` `palette.red` | `#dc2626` | `--dot` |
 
-It is a product page, not an essay: the pitch, the live demo and the button are in the first frame,
-the detail is eight short features on a hairline each, and the comparison is five rows. Roughly
-twelve hundred words of prose became four hundred without dropping anything true.
+### 10.1 Why green is the instrument and amber is the destination
 
-### 9.3 The design pass, and what it removed
+The extension draws a green guide and lights the word under it in amber. That is a complete
+argument about attention — *this is the thing moving, that is the thing to look at* — and it is
+the same argument the reader makes with a still amber pivot in a cool frame. One palette says both,
+so one palette is what both pages get. §1's rule is unchanged and is now true of two products:
+**when you see warm, you are looking at the thing your eye is being sent to.**
 
-A later review against a list of generated-design tells found four of them on this page, all
-introduced with it rather than inherited from the reader:
+The green is the reader's accent too, so the two products stopped being colour-coded. The nav and
+the `.versus` table still name which is which, and the demonstration's red dot is the only mark on
+either page that is neither green nor amber — which is the point of it.
 
-- a tracked-out eyebrow label above the `<h1>`, naming what the heading already named;
-- a circular badge beside the heading;
-- meta strings joined with middle dots (`space play · ← → word · click a word`);
-- an arrow appended to link text (`Open RSVP Reader →`);
-- a dashed, tracked-out *COMING SOON* pill doing the one job that needed plain words.
+### 10.2 Colour
 
-All five are gone. Each was chrome that would have fitted any subject, which is the definition of
-the problem — none of them said anything about *this* product.
+| Token | Light | Dark | On `--paper` (light / dark) |
+|---|---|---|---|
+| `--paper` | `#F7F9F4` | `#0E1310` | the ground |
+| `--paper-alt` | `#EAEEE4` | `#151B16` | the band |
+| `--panel` | `#FFFDF5` | `#1A221B` | input, demo surface, the one card |
+| `--ink` | `#18251B` | `#E7EFE4` | 15.0 / 16.0 |
+| `--ink-soft` | `#4F5C50` | `#98A796` | 6.7 / 7.4 |
+| `--accent` | `#386C46` | `#B7F58B` | 5.8 / 14.7 |
+| `--signal` | `#9A5B06` | `#EDC961` | 5.1 / 11.7 |
+| `--glide` | `#386C46` | `#B7F58B` | 5.8 / 14.7 |
+| `--dot` | `#DC2626` | `#DC2626` | 4.7 / 3.4 on `--panel` |
+| `--gate` | `#7B8C7C` | `#7E8F7D` | 3.4 / 5.5 — a graphic, 3:1 floor |
 
-What stayed, deliberately: the mono uppercase subheads on `.feature h3` and `.install__col h3`.
-They are the same idiom as the reader's own `.about h3`, which §3 chose on purpose ("subheads are
-the utility face: they label sections of a document the way the readouts label the instrument"),
-and diverging here would have made the two pages read as two sites. The project's existing system
-outranks a general rule about capitals.
+`--dot` is the one value that does not adapt, and deliberately: `theme.ts` only re-picks the guide
+colour in `auto` mode, and red is an explicit choice, so the extension paints `#dc2626` on a dark
+article too. 3.4:1 on the dark panel clears the 3:1 floor for a non-text graphic. Flattering it
+would be the demo lying about the product.
 
-What replaced the badge is the page's one flourish, and it comes from the subject rather than from
-a kit: **the wordmark is read by the product**. `WordGlide` sits on a 2px `--glide` underline the
-width of the word, with the extension's own hand — same path, same geometry as `guide.ts` — resting
-at the end of it, exactly where the cursor would be a moment after setting off. The mark is
-absolutely positioned out of flow, so it can sit precisely where the guide would without any chance
-of disturbing the heading, and it is `aria-hidden`, so the accessible name is `WordGlide`.
+Dark is not the light set dimmed. `theme.ts` reads the surface it is about to draw on and swaps
+the guide to `#b7f58b` the moment that surface goes dark; the stylesheet does the same thing at
+the same value, so the site and the extension change colour together and for the same reason.
 
-It does not move. A heading that animates while you are trying to read it is an effect; a guide
-resting where it would have got to is an argument.
+### 10.3 The demonstration runs the dot, and the dot leaves a trail
 
-Everything else on the page got quieter to pay for it. That is the whole budget: one bold element,
-the demonstration beside it, and nothing else asking for attention.
+`cursorIcon('dot')` is one circle filling a 32-unit viewBox, and `sweep()` anchors it by its
+horizontal centre and its **top** edge, so it hangs one pixel under the word rather than sitting on
+the baseline. The hand is the extension's default shape; the dot is the one worth showing, because
+it is the only shape that leaves a trail — and the trail is the thing the client actually asked
+about when they said *"see how it is animated."*
 
-### 9.4 Two signals, each confined to its product
+The trail is `guide.ts`'s, arithmetic included:
 
-`--glide` is the extension's real guide colour, not a re-tint: `#386c46` on light grounds and
-`#B7F58B` on dark, which is exactly what `wordglide/src/theme.ts` picks when it composites the
-surface behind the text. 5.2:1 and 14.8:1 against `--paper`. Declared in all four theme blocks like
-every other token, so the in-page toggle wins in both directions.
+| | |
+|---|---|
+| Mark diameter | cursor size × 12/32 |
+| Fade | 30% → 0, 180ms, linear, `forwards` |
+| Alive at once | 16 maximum |
+| Dropped when | same line (within 4px), moving right, step under 80px |
+| Cleared on | a line return, a pause, a mode change, a jump to another word |
 
-`--glide-fill` (`#edc96155`) is the highlight wash and is deliberately **not** theme-aware, because
-the extension does not make it theme-aware either — `guide.ts` paints `.fragment` that exact value
-on every ground. Copied literally rather than harmonised, on the principle that a demo which
-prettifies the product is lying about it.
+Two things differ from the extension and both are stated where they are set: the colour comes from
+CSS rather than an inline style, so the dot and its trail follow the theme together; and the demo
+runs a 14px dot rather than the popup's 24px default, because its prose is set at `--t-lg` to be
+read across a room. 14 is inside the 1–30 range `core.ts` clamps a dot to, so it is a setting,
+not a liberty.
 
-**§8.2's rule is unchanged.** `--signal` still means "the anchor, and nothing else" on a reading
-surface. On `/wordglide` each product's colour appears in exactly two places: the demonstration and a 7px
-`.kind-dot` before the eyebrow, plus the `Extension` tag in the nav. `--accent` stays the only interactive
-colour on both pages, so a tinted button never competes with a demonstration for the eye — spend
-the boldness in one place and keep everything around it quiet.
+### 10.4 *Get it* — a grid container ate the sentences
 
-### 9.5 The demonstration
+The client's screenshot showed `github.com/6D-pixel/wordglide` overprinting the word *then*,
+`chrome://extensions` overprinting *or*, and `npm install && npm run build` broken one word per
+line, all inside a column about 24px wide.
 
-The page reimplements nothing. `glide-demo.js` runs on the extension's own numbers, so the
-demonstration and the product cannot disagree about how the product behaves.
+`.steps li` was `display: grid` with `grid-template-columns: 1.5rem 1fr`. **A grid container makes
+a grid item of every child**, and the children of a step are the `<a>`, the `<code>` and the
+`<strong>` inside its sentence — each one was promoted out of the text, dropped into the next free
+track, and overflowed straight across the words beside it. Contiguous runs of text became anonymous
+grid items and landed in the other track. The ordinal is positioned out of flow now and the
+sentence stays a sentence.
 
-`.glide__page` holds real, selectable, screen-reader-readable prose. Each word is a bare
-`<span class="gw">`; the whitespace between spans is ordinary text, so the paragraph copies,
-reflows and reads exactly as written and degrades to plain prose with scripting off.
+The second half of *"this section does not look good"* was a 600px void: two equal columns, one
+holding a button and two lines, the other holding five steps. They were never equal. The store
+button leads in a card at full width and the steps follow underneath, and the card wraps on its own
+where the sentence and the button stop fitting side by side rather than at a guessed breakpoint.
 
-The guide is drawn in `#glideLayer`, an `inset: 0` overlay **above** the prose (`z-index: 2`) and
-`pointer-events: none` throughout — the same relationship the extension's shadow-root overlay has
-to the article it is reading. **The demo must never write into the prose.** That is the product
-claim the page is making, so a demo that restyled its own words would be arguing against itself;
-`test/wordglide.mjs` snapshots the paragraphs and fails on any change, or on any `class` or `style`
-appearing on a `.gw`.
+### 10.5 The reader's page says less, and does more
 
-Timing and geometry are the extension's, taken from its source rather than eyeballed:
+*"We don't need to write a big explanation for what this is."* `.about` went from seven headed
+sections and roughly 640 words to three paragraphs and about 240: what it is, what the hairlines
+are for, where the data goes. Enough real markup that a single-page app is still indexable, which
+is the only reason the section exists. `.about h3` went with it — chapter headings over one
+paragraph each.
 
-| | Value | From |
-|---|---|---|
-| Base | `60000 / wpm`, default 250, range 60–1000 | `core.ts` `durationFor`, `sanitizeSettings` |
-| Clause `, ; :` | ×1.25 | `core.ts` |
-| Sentence `. ! ?` | ×1.5, abbreviations excluded | `core.ts` |
-| Paragraph end | ×1.8 | `core.ts` |
-| Cursor sweep | linear across the whole word, leading edge → next word's leading edge | `guide.ts` `sweep` |
-| Line return | no travel, and a 120 ms settle held before the guide moves on | `ARCHITECTURE.md` |
-| Box travel | `min(130ms, duration × 0.3)`, `cubic-bezier(.22,.7,.24,1)`, 0 across a line | `guide.ts` `move` |
-| Hand anchor | `x .394`, `y (1.94 − stroke × .485) / 32`, tip 1px under the text | `guide.ts` `sweep` |
-| Fragment box | `+2px` each side, `+1px` above | `guide.ts` `move` |
+In its place, `js/cursor.js`: the front page replaces the mouse cursor with the extension's dot and
+its trail. It is the honest version of the joke, because both products are the same idea — something
+small and moving that your eye can follow — and the cursor can say so without another paragraph.
+Over anything clickable the dot opens into the extension's **outline** mode: same colour, hollow,
+big enough to ring what it is pointing at.
 
-The cursor carries no CSS transition: the sweep is driven frame by frame off the reading clock, the
-way `guide.ts` drives it. A transition there would be a second, slower clock fighting the first.
+Four refusals, all measured:
 
-### 9.6 The store button
+- no fine pointer, no cursor — a touch screen has none to replace.
+- `prefers-reduced-motion` mounts nothing at all; the native arrow is back.
+- it lives in the idle states only. Load a document and the native cursor returns, because from
+  that point the page is an instrument. §6 already hides the cursor over the stage while words
+  are flashing and that rule has to keep winning.
+- text fields keep the I-beam. Specificity does it — `body.has-pointer *` is (0,1,1) and beats
+  every single-class `cursor:` in the sheet, and the input rule is the same weight and comes
+  after. No `!important` anywhere.
 
-The Chrome Web Store listing does not exist yet. The button is styled as the primary action —
-because that is what it will be — but ships as a `<span role="link" aria-disabled="true">` with a
-visible *Coming soon* badge and a working alternative beside it, never an `<a>`: a primary call to
-action that goes nowhere is worse than one that says so.
+Both pages load it. Inside `/wordglide`'s demonstration panel it hands the cursor straight back to
+the browser — that box already has a red dot sweeping it, and *the guide is the only thing moving*
+is the claim the whole page makes, so a second identical dot roaming the same box would be arguing
+against it. The cede is in two places and needs both: `data-shape="cede"` hides the drawn dot, and
+`body.has-pointer .glide__page` at (0,2,0) restores the native one. Either alone leaves half a
+cursor behind.
 
-There are two copies of it, in the hero and in the install section. `test/wordglide.mjs` asserts
-that every one is *either* a real `<a href>` *or* plainly marked pending, and that they all agree
-with each other — flipping one at launch and forgetting the other is exactly how a dead CTA
-survives a release.
+### 10.6 The footer
 
-### 9.7 Motion, and when it does not run
+Three links on one line is a colophon, not a footer. The end of either page is the one place where
+the *other* product is the most useful thing on the screen, so that is what most of it is now: the
+page's own mark and a sentence, the other product as a named link with a sentence, and a fine line
+carrying both sources and the privacy claim.
 
-The demo starts itself once, when it first scrolls into view, and never again. Leaving the
-viewport pauses it; returning does **not** resume it. The extension refuses to resume itself after
-an interruption on purpose, and a demo that contradicted that would misrepresent it. Hiding the tab pauses it.
+The one piece of decoration is the divider. It is `.rule-lit-before` — §3's lit rule, which is
+brightest at `--anchor` and fades to nothing at both ends — with the guide's dot resting on that
+same column. Everything on this site happens at 38%: the pivot is pinned there, every rule is
+brightest there, and now the page closes there. On `/wordglide` the same mark reads as the guide
+having finished the last line. `left: var(--anchor)`, never a number of its own; the test fails if
+that is ever hard-coded.
 
-Under `prefers-reduced-motion: reduce` it does not auto-run and does not interpolate: the guide
-renders on the opening word, the box transition is removed, and every control — play, mode, speed, the arrow keys, click-a-word — still works. Reduced
-motion means no unrequested animation, not no product.
+The cross-link's underline is the WordGlide wordmark's green, and it turns `--dot` red on hover —
+the guide arriving. That is the only hover effect on either page, and it is spent here.
 
-### 9.8 Structure and restraint
+`.sitefoot__fine` uses `justify-content: space-between`, not `margin-left: auto` on the second
+item: auto-margin holds its indent when the row wraps, so on a phone the privacy line arrived
+pushed halfway across the screen. `space-between` puts a wrapped line's only item back at the left,
+with no breakpoint to get wrong.
 
-Borders, fills, radii and shadows are spent by role, not stamped on everything. The only filled surfaces on the page are the demonstration panel — which stands for a page being
-read — and the `glance` band, which is a readout rather than prose. The eight features are separated by a
-hairline above each and nothing else; eight bordered rounded boxes would give the eye eight equal
-edges and flatten the hierarchy. The install steps are numbered because they are a sequence that
-must be followed in order; nothing else on either page is numbered.
+### 10.7 Measured, not assumed
 
-`.versus` is a real `<table>` with real headers, because it is data read down whichever column the
-visitor cares about. Below 560px the table stops
-being a table and becomes two labelled readings per row — three columns at 360px is four words a
-line.
-
-### 9.9 Accessibility
-
-- The demo prose is the content, not a decoration: it is never `aria-hidden`, unlike the reader's
-  stage. Only `#glideLayer` is.
-- The nav marks the current page with `aria-current="page"`, and exactly one link carries it.
-- `.glide__page` is `role="group"`, `tabindex="0"`, labelled and described by its own key hints.
-  `space` and the arrow keys bind **to that element**, not the document, so space still scrolls the
-  page everywhere else.
-- Mode is a real `radiogroup` of three `<input type="radio">` styled as a segmented control. Three
-  buttons and a class would have been a lie about exclusivity.
-- `#glideStatus` is a plain readout, deliberately **not** a live region: it changes up to sixteen
-  times a second and would be unusable as one — the same reason `#stage` is never announced.
-- The mark before the `<h1>` is `aria-hidden`, so the accessible name is `WordGlide`.
-- The `versus` table names the column it argues for (`WordGlide`) in text, so the green heading is
-  not carrying that meaning alone.
+- Pivot against the anchor rail: **0.0px** at 1512, 390 and 360px; flash box one line tall.
+- Horizontal overflow 0px on both pages, both themes, at 1440 and 390.
+- Trail alive: 11–12 marks steadily, dropping to 1 at a line return and refilling — which is the
+  clear-on-line-return rule, observed rather than asserted.
+- The pointer: 14 behavioural checks, including reduced motion and a touch context mounting
+  nothing, and the native cursor returning the moment `data-state` leaves idle.
+- The footer dot: 0.0px off the anchor column and 0.5px off the 1px rule's centre — i.e. on it —
+  on both pages, both themes, at 1280 and 390.
+- No console errors on either page in either theme.

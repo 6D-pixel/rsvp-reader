@@ -59,7 +59,7 @@
 <a class="u-skip" href="#main">Skip to the reader</a>
 
 <header class="topbar nav" id="topbar">
-  <h1 class="wordmark">RSVP<span>·Reader</span></h1>
+  <p class="wordmark">RSVP<span>·Reader</span></p>
   <nav class="nav__links" aria-label="Products">
     <a class="nav__link is-current" href="/" aria-current="page">Reader</a>
     <a class="nav__link" href="/wordglide">
@@ -88,17 +88,28 @@
          Hero and input are one block because they are one thought — this is
          what the reading looks like, and here is where you feed it. -->
     <div class="console">
+      <!-- The gate. Two hairlines mark the column the pivot letter is pinned
+           to; the caption below says so in words, because the behaviour reads
+           as a fault to anyone who has not been told it is deliberate. -->
       <div class="hero__stage stage" id="demoStage" aria-hidden="true">
         <div class="gate" id="demoGate">
           <span class="rail rail--top"></span>
-          <div class="flash" id="demoFlash">
-            <span class="pivot">o<span class="pre">The wh</span><span class="post">le article</span></span>
-          </div>
+          <!-- No whitespace between .flash and .pivot, and none before the
+               closing tag. .flash is white-space: pre, so a newline here renders
+               as a blank line and the indentation renders as spaces that shove
+               the pivot off the anchor — measured at 133px on a 1512px screen,
+               with the flash box three lines tall. Any line break inside this
+               element must fall within a tag, as below. -->
+          <div class="flash" id="demoFlash"><span class="pivot">o<span
+            class="pre">The wh</span><span class="post">le article</span></span></div>
           <span class="rail rail--bottom"></span>
         </div>
       </div>
-      <p class="hero__line">One column, held still, while the words move past it. Give it a link
-        and it fetches the article; give it text and it reads that instead.</p>
+      <p class="hero__caption">A live demonstration — the article is running past one fixed
+        point at 350 words per minute.</p>
+      <h1 class="hero__head">Read the whole article, twice as fast.</h1>
+      <p class="hero__line">Paste a link. It strips the page back to the article and sends it past
+        one point that never moves, so your eyes stop travelling and the words come to you.</p>
 
       <form class="source" id="sourceForm" autocomplete="off">
         <div class="source__row">
@@ -136,56 +147,58 @@
       <span>Drag that to your bookmarks bar to read whatever you are on.</span>
     </footer>
 
-    <!-- Below the fold. Real prose, because a single-page app is otherwise
-         almost entirely unindexable — and because these are the questions
-         people actually arrive with. -->
-    <section class="about rule-lit-before" aria-labelledby="aboutHeading">
+    <!-- Below the fold, and short. A single-page app is otherwise close to
+         unindexable, so something has to be here in real markup — but it is
+         three paragraphs, not the seven-heading manual this was. The product
+         is running at the top of the page; this only has to answer what it is,
+         what the hairlines are for, and where the data goes. -->
+    <section class="about band" aria-labelledby="aboutHeading">
       <h2 id="aboutHeading">What this is</h2>
-      <p>RSVP Reader is a free speed-reading tool. Paste the link to an article and it
-        fetches the text, strips the navigation and ads, and presents it one flash at a
-        time — so your eyes stop moving and the words come to you instead.</p>
-      <p>RSVP stands for <em>rapid serial visual presentation</em>. Ordinary reading spends a
-        surprising share of its time on saccades, the small jumps your eyes make between
-        words. Hold the words in one place and that cost disappears, which is why most
-        people read comfortably faster this way after a few minutes of practice.</p>
-
-      <h3>Several words per flash, not one</h3>
-      <p>Most RSVP tools show a single word at a time. This one shows up to four, grouped so
-        a group never straddles a sentence boundary. Short function words ride along with
-        the word they belong to, which reads far more naturally than metering them out
-        one by one.</p>
-
-      <h3>A focus point that never moves</h3>
-      <p>One letter in each flash is marked in amber and pinned to the same column for the
-        whole session. That column is the only thing your eye has to hold. Two hairlines
-        above and below mark it, so the anchor is still visible between flashes.</p>
-
-      <h3>Follow along in the full text</h3>
-      <p>Speed reading fails when you lose the thread and have no cheap way back. Press
-        <strong>Read as text</strong> for the whole article as ordinary prose, with a
-        highlight that moves through it at the same words-per-minute setting. Press play
-        to follow along, or just read normally and pick the flash reader back up wherever
-        the highlight reached.</p>
-
-      <h3>Built for long documents</h3>
-      <p>A specification or a long report runs to thousands of words and will not finish in
-        one sitting. Progress is segmented by section, your position is remembered per
-        article, and anything you start appears under <em>Continue reading</em> with the
-        section you got to.</p>
-
-      <h3>Speed, and what to expect</h3>
-      <p>The range runs from 100 to 1000 words per minute; the default is 350, roughly
-        average reading pace. Most people find 400–600 comfortable for familiar material
-        and drop back for dense or technical text. Punctuation gets a longer beat,
-        headings are held still rather than flashed, and code blocks are skipped rather
-        than shown a word at a time.</p>
-
-      <h3>Privacy</h3>
-      <p>No account, no tracking, no analytics. Articles are fetched by the site's own
-        server so your browser never contacts the source directly. Your reading position
-        and preferences are stored locally in your own browser and are never sent
-        anywhere.</p>
+      <p>A free speed reader. Paste a link and it fetches the article, strips the navigation
+        and the ads, and flashes it a few words at a time — up to four, grouped so a group
+        never straddles a sentence. Your eyes stop travelling and the words come to you.</p>
+      <p>One letter of every flash is pinned to the column those two hairlines mark, and it
+        stays there for the whole session: that column is the only thing your eye has to
+        hold. Speed runs from 100 to 1000 words per minute, and punctuation gets a longer
+        beat. Lose the thread and <strong>Read as text</strong> gives you the article as
+        ordinary prose with a highlight moving through it at the same pace — read normally
+        for a while, then pick the flash reader back up where the highlight got to.</p>
+      <p>No account, no tracking, no analytics. Articles are fetched by this site's own
+        server, so your browser never contacts the source directly, and your position and
+        settings stay in your own browser.</p>
     </section>
+
+    <!-- The end of the page. The divider is the site's lit rule — brightest at
+         --anchor — with the guide's dot resting on that column: the same 38%
+         the pivot is pinned to, and the one piece of geometry everything here
+         is built on. The footer's real job is the second product, so that is
+         what it is mostly made of. -->
+    <footer class="sitefoot rule-lit-before">
+      <span class="sitefoot__dot" aria-hidden="true"></span>
+
+      <div class="sitefoot__cols">
+        <div class="sitefoot__col">
+          <p class="wordmark">RSVP<span>·Reader</span></p>
+          <p class="sitefoot__line">Paste a link and read the article here, a few words at a time,
+            at a point that never moves.</p>
+        </div>
+
+        <div class="sitefoot__col">
+          <p class="sitefoot__kicker">There is a second one</p>
+          <a class="sitefoot__cross" href="/wordglide">WordGlide</a>
+          <p class="sitefoot__line">A reading guide for the page you are already on. The layout,
+            the images and the links stay exactly where the author left them.</p>
+        </div>
+      </div>
+
+      <p class="sitefoot__fine">
+        <span class="sitefoot__src">
+          <a href="https://github.com/6D-pixel/rsvp-reader">Site source</a>
+          <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
+        </span>
+        <span class="sitefoot__quiet">No account, no tracking, no analytics.</span>
+      </p>
+    </footer>
 
   </section>
 
@@ -197,9 +210,9 @@
       <div class="gate" id="gate" aria-hidden="true">
         <span class="rail rail--top" id="railTop"></span>
 
-        <div class="flash" id="flash">
-          <span class="pivot"><span class="pre"></span><span class="post"></span></span>
-        </div>
+        <!-- Same rule as the demo gate above: no whitespace inside .flash. -->
+        <div class="flash" id="flash"><span class="pivot"><span
+          class="pre"></span><span class="post"></span></span></div>
 
         <span class="rail rail--bottom" id="railBottom"></span>
 
@@ -375,5 +388,10 @@
 </template>
 
 <script type="module" src="/js/main.js"></script>
+<!-- The pointer, on both pages. Separate from the reader on purpose: if it
+     fails to load, or the browser has no fine pointer, or reduced motion is on,
+     the page is exactly what it was and nothing in app.js knows the
+     difference. -->
+<script type="module" src="/js/cursor.js"></script>
 </body>
 </html>

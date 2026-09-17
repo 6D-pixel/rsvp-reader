@@ -88,48 +88,15 @@
        be scrolled to. Real, selectable prose with the guide drawn over the
        top: exactly what the extension does to an article. -->
   <section class="hero">
-    <div class="hero__pitch">
-      <h1 class="hero__title">
-        <span class="hero__word">WordGlide<span class="hero__hand" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="var(--panel)" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round">
-            <path d="M11 17V5a3 3 0 0 1 6 0v8a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v2a2 2 0 0 1 4 0v5c0 4-3 8-7 8h-8c-2.5 0-4-1-5.5-3L4 20a2.7 2.7 0 0 1 4-3.5l3 3.5Z"
-                  transform="translate(-1 0) scale(.97)"/>
-          </svg>
-        </span></span>
-      </h1>
-      <p class="hero__thesis">A free reading guide for the page you are already on. It leaves the
-        layout, the images, the links and the code exactly where they are, and glides through the
-        words at the pace you set.</p>
-
-      <!-- TODO: the Chrome Web Store listing is not published yet. When it is,
-           replace this <span> with <a class="btn btn--primary btn--store"
-           href="THE_LISTING_URL">, drop .is-pending and the .cta__soon badge,
-           and do the same to the copy of this button in the install section.
-           Those two are the only places the store is named. -->
-      <p class="cta">
-        <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
-          <span class="btn__store-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
-              <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-          </span>
-          Get it on the Chrome Web Store
-        </span>
-        <span class="cta__soon">Coming soon</span>
-      </p>
-      <p class="cta__alt">Available today by <a href="#installHeading">building it from
-        source</a> — about a minute, and it is the same extension.</p>
-    </div>
-
     <div class="hero__demo glide" id="glide" data-playing="false">
       <h2 class="u-sr-only" id="demoHeading">Try it here</h2>
 
       <div class="glide__page" id="glidePage" tabindex="0" role="group"
            aria-labelledby="demoHeading" aria-describedby="glideKeys">
         <div class="glide__layer" aria-hidden="true">
+          <!-- The trail is painted under the dot, so it reads as something the
+               dot left behind rather than something it is dragging. -->
+          <span class="guide-trail"></span>
           <span class="guide-cursor" hidden></span>
           <span class="guide-box" hidden></span>
         </div>
@@ -187,6 +154,87 @@
         <span class="glide__hint data" id="glideStatus"></span>
       </p>
     </div>
+    <div class="hero__pitch">
+      <h1 class="hero__title">
+        <span class="hero__word">WordGlide<span class="hero__hand" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="var(--panel)" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 17V5a3 3 0 0 1 6 0v8a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v2a2 2 0 0 1 4 0v5c0 4-3 8-7 8h-8c-2.5 0-4-1-5.5-3L4 20a2.7 2.7 0 0 1 4-3.5l3 3.5Z"
+                  transform="translate(-1 0) scale(.97)"/>
+          </svg>
+        </span></span>
+      </h1>
+      <p class="hero__thesis">A free reading guide for the page you are already on. It leaves the
+        layout, the images, the links and the code exactly where they are, and glides through the
+        words at the pace you set.</p>
+
+      <!-- TODO: the Chrome Web Store listing is not published yet. When it is,
+           replace this <span> with <a class="btn btn--primary btn--store"
+           href="THE_LISTING_URL">, drop .is-pending and the .cta__soon badge,
+           and do the same to the copy of this button in the install section.
+           Those two are the only places the store is named. -->
+      <p class="cta">
+        <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
+          <span class="btn__store-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          Get it on the Chrome Web Store
+        </span>
+        <span class="cta__soon">Coming soon</span>
+      </p>
+      <p class="cta__alt">Available today by <a href="#installHeading">building it from
+        source</a> — about a minute, and it is the same extension.</p>
+    </div>
+
+  </section>
+
+  <!-- ══ HOW IT MOVES ════════════════════════════════════════════════════
+       The drawing, and the reason this page is set as one. Every number on it
+       is a real number out of the extension's source — the sweep across the
+       whole word, the line return with no diagonal, the 120 ms settle. A
+       paragraph of copy could assert all three; a drawing shows them at once
+       and can be checked against the demo running directly above it. -->
+  <section class="figure" aria-labelledby="movesHeading">
+    <h2 class="section-title" id="movesHeading">How it moves</h2>
+    <p class="figure__lede">Three decisions separate a guide you can follow from a marker that
+      flickers. All three are visible above; this is what they are.</p>
+
+    <figure class="drawing">
+      <svg viewBox="0 0 860 238" role="img"
+           aria-label="A drawing of two lines of text. Under the first, an arrow sweeps across each word and the gap after it. At the line end the path stops and restarts at the left of the second line with no diagonal between them, marked as a 120 millisecond settle.">
+        <!-- line one -->
+        <text class="dw-text" x="24" y="52">A reading guide does not move</text>
+        <!-- the sweep: one continuous run, word edge to next word edge -->
+        <path class="dw-path" d="M24 68 H352" />
+        <path class="dw-tick" d="M24 62 V74 M104 62 V74 M190 62 V74 M238 62 V74 M282 62 V74" />
+        <path class="dw-arrow" d="M344 62 l10 6 l-10 6 z" />
+        <text class="dw-anno" x="24" y="96">sweeps the whole word and the gap after it</text>
+
+        <!-- the line return: a stop, a gap, a restart. no diagonal. -->
+        <path class="dw-dash" d="M352 68 H392" />
+        <text class="dw-anno" x="400" y="72">stop</text>
+
+        <!-- line two -->
+        <text class="dw-text" x="24" y="150">the words. It moves your eye.</text>
+        <path class="dw-path" d="M24 166 H330" />
+        <path class="dw-tick" d="M24 160 V172 M96 160 V172 M148 160 V172 M214 160 V172 M268 160 V172" />
+        <path class="dw-arrow" d="M322 160 l10 6 l-10 6 z" />
+
+        <!-- the settle, dimensioned between the two lines -->
+        <path class="dw-dim" d="M470 68 V166" />
+        <path class="dw-dim" d="M464 68 H476 M464 166 H476" />
+        <text class="dw-anno dw-anno--key" x="486" y="112">120 ms settle</text>
+        <text class="dw-anno" x="486" y="132">the eye arrives before the guide does</text>
+
+        <!-- what is deliberately absent -->
+        <path class="dw-ghost" d="M352 68 L24 166" />
+        <text class="dw-anno dw-anno--no" x="30" y="200">no diagonal — it would draw straight through the words between</text>
+      </svg>
+    </figure>
   </section>
 
   <!-- ══ AT A GLANCE ═════════════════════════════════════════════════════
@@ -203,7 +251,7 @@
   </section>
 
   <!-- ══ WHAT YOU GET ════════════════════════════════════════════════════ -->
-  <section class="features" aria-labelledby="whatHeading">
+  <section class="features band" aria-labelledby="whatHeading">
     <h2 class="section-title" id="whatHeading">What you get</h2>
     <ul class="features__grid">
       <li class="feature">
@@ -297,41 +345,42 @@
   </section>
 
   <!-- ══ INSTALL ═════════════════════════════════════════════════════════ -->
-  <section class="install rule-lit-before" aria-labelledby="installHeading">
+  <section class="install band" aria-labelledby="installHeading">
     <h2 class="section-title" id="installHeading">Get it</h2>
 
-    <div class="install__grid">
-      <div class="install__col">
-        <h3>The easy way</h3>
-        <p>One click, automatic updates, Chrome and Brave both — as soon as the listing is
-          published.</p>
-        <p class="cta">
-          <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
-            <span class="btn__store-mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-              </svg>
-            </span>
-            Get it on the Chrome Web Store
+    <!-- The store listing and the five commands are not two equal columns:
+         one is a button, the other is a procedure. Side by side, the button's
+         column ran out after two lines and left a column of nothing beside the
+         steps. The button leads, the steps follow. -->
+    <div class="install__lead">
+      <p class="install__lead-copy">One click, automatic updates, Chrome and Brave both — as soon
+        as the listing is published.</p>
+      <p class="cta">
+        <span class="btn btn--primary btn--store is-pending" role="link" aria-disabled="true">
+          <span class="btn__store-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
           </span>
-          <span class="cta__soon">Coming soon</span>
-        </p>
-      </div>
+          Get it on the Chrome Web Store
+        </span>
+        <span class="cta__soon">Coming soon</span>
+      </p>
+    </div>
 
-      <div class="install__col">
-        <h3>Today, from source</h3>
-        <p>Needs Node 22.18 or newer, once.</p>
-        <ol class="steps">
-          <li>Clone <a href="https://github.com/6D-pixel/wordglide">github.com/6D-pixel/wordglide</a>,
-            then <code>npm install &amp;&amp; npm run build</code>.</li>
-          <li>Open <code>chrome://extensions</code> — or <code>brave://extensions</code>.</li>
-          <li>Turn on <strong>Developer mode</strong>.</li>
-          <li>Click <strong>Load unpacked</strong> and pick the <code>dist</code> folder.</li>
-          <li>Pin it, open an article, click it.</li>
-        </ol>
-      </div>
+    <div class="install__source">
+      <h3 class="install__h3">Or build it today</h3>
+      <p class="install__lede">Needs Node 22.18 or newer, once. It is the same extension.</p>
+      <ol class="steps">
+        <li>Clone <a href="https://github.com/6D-pixel/wordglide">github.com/6D-pixel/wordglide</a>,
+          then run <code>npm install &amp;&amp; npm run build</code>.</li>
+        <li>Open <code>chrome://extensions</code> — or <code>brave://extensions</code>.</li>
+        <li>Turn on <strong>Developer mode</strong>.</li>
+        <li>Click <strong>Load unpacked</strong> and pick the <code>dist</code> folder.</li>
+        <li>Pin it, open an article, click it.</li>
+      </ol>
     </div>
 
     <p class="install__note">The first time you open it, it offers a walkthrough that runs on the
@@ -361,16 +410,42 @@
       or that one speed suits everybody.</p>
   </section>
 
-  <footer class="product__footer rule-lit-before">
-    <p class="footer__links">
-      <a href="/">RSVP Reader</a>
-      <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
-      <a href="https://github.com/6D-pixel/rsvp-reader">Site source</a>
+  <!-- The same footer the reader carries, pointing the other way. The divider
+       is the site's lit rule with the guide's dot resting at --anchor — here it
+       reads as the guide having finished the last line of the page. -->
+  <footer class="sitefoot rule-lit-before">
+    <span class="sitefoot__dot" aria-hidden="true"></span>
+
+    <div class="sitefoot__cols">
+      <div class="sitefoot__col">
+        <p class="wordmark">WordGlide</p>
+        <p class="sitefoot__line">A reading guide for the page you are already on, free and open
+          source. Chrome and Brave, on desktop.</p>
+      </div>
+
+      <div class="sitefoot__col">
+        <p class="sitefoot__kicker">There is a second one</p>
+        <a class="sitefoot__cross" href="/">RSVP Reader</a>
+        <p class="sitefoot__line">For when you would have hit reader mode anyway: paste a link and
+          read the article a few words at a time, at a point that never moves.</p>
+      </div>
+    </div>
+
+    <p class="sitefoot__fine">
+      <span class="sitefoot__src">
+        <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
+        <a href="https://github.com/6D-pixel/rsvp-reader">Site source</a>
+      </span>
+      <span class="sitefoot__quiet">No account, no tracking, no analytics.</span>
     </p>
   </footer>
 
 </main>
 
 <script type="module" src="/js/wordglide.js"></script>
+<!-- The same pointer the reader's page uses. It cedes the demonstration panel
+     back to the browser: that box already has a red dot in it, and the guide
+     being the only thing moving is the claim the whole page makes. -->
+<script type="module" src="/js/cursor.js"></script>
 </body>
 </html>

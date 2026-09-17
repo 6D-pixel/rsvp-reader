@@ -8,6 +8,8 @@
      2. reset/base      6. reader: stage      10. reduced motion
      3. utilities       7. reader: chrome     11. session controls
      4. app shell       8. peek / text / finished   12. marketing pages
+                                                     13. the drawing layer
+                                                     14. the pointer
 
    11 is last-but-one on purpose: the session control is fixed above every
    view, and the corner it claims is reserved by --session-gutter (§1), which
@@ -16,72 +18,122 @@
    scoped to those pages' own classes, so nothing there can reach the reader.
    ========================================================================= */
 
+/* 0. FACES =============================================================== */
+
+/* IBM Plex, self-hosted. IBM drew it for technical documentation, which is
+   what a blueprint is, and it carries all three roles this site needs from
+   one family: a grotesque for the interface, a serif for reading, a mono for
+   the annotations. Latin subsets only, four files, 103 KB.
+
+   Self-hosted rather than fetched from a CDN, so the claim in the README
+   holds: the page still makes no external request at runtime. It does need
+   font-src 'self' in the CSP, which vercel.json now carries — without it
+   default-src 'none' blocks a same-origin font too.
+
+   font-display: swap, so text paints immediately in the fallback and reflows
+   once. Every stack below still ends in a real system face and a generic. */
+
+@font-face {
+  font-family: "Plex Sans";
+  src: url("/fonts/plex-sans-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Plex Sans";
+  src: url("/fonts/plex-sans-600.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Plex Serif";
+  src: url("/fonts/plex-serif-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Plex Mono";
+  src: url("/fonts/plex-mono-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+
+
 /* 1. TOKENS ============================================================== */
 
 :root {
-  /* colour — light. A warm paper ground rather than white: this is a surface
-     you stare at for twenty minutes, and paper is what that surface has always
-     been. The accent stays cool indigo — ink on paper, not a warm-on-warm wash.
-     Contrast verified: ink 14.3:1, ink-soft 6.4:1, accent 6.8:1, signal 6.0:1. */
-  --paper:       #F0EBE0;
-  --paper-read:  #EAE4D6;
-  --panel:       #F7F3EA;
-  --ink:         #1F1C17;
-  --ink-soft:    #5A5346;
-  --rule:        #D5CDBB;
-  --gate:        #8A8069;
-  --accent:      #3B45A8;
+  /* colour — light. The two products now share one palette, and it is the
+     extension's, not an invention: WordGlide draws its guide in #386c46 and
+     lights the word under it with #edc961, and those are the two colours this
+     whole site is built from. They are read out of wordglide/src, not matched
+     by eye — core.ts palette.green, and the .fragment fill in guide.ts.
+
+     Green is the instrument; the amber is the one place your eye is being
+     sent. That is true in the extension (guide, then the lit word) and it is
+     true here (accent, then the pivot letter), which is why one set of values
+     dresses both.
+
+     The ground is flat — no texture, no gradient — and structure comes from
+     alternating --paper and --paper-alt bands down the page, so nothing is
+     ever drawn behind running text.
+
+     Contrast on --paper: ink 15.0:1, ink-soft 6.7:1, accent 5.8:1,
+     signal 5.1:1, danger 6.9:1. The rails are a graphic, not text, and
+     measure 3.4:1 against the 3:1 floor. */
+  --paper:       #F7F9F4;
+  --paper-alt:   #EAEEE4;
+  --paper-read:  #F2F5EE;
+  /* the extension's own cursor fill, #fffdf5 — the one raised surface */
+  --panel:       #FFFDF5;
+  --ink:         #18251B;
+  --ink-soft:    #4F5C50;
+  --rule:        #D6DECD;
+  --gate:        #7B8C7C;
+  --accent:      #386C46;   /* core.ts palette.green, verbatim */
   --accent-ink:  #FFFFFF;
-  --signal:      #8A4600;
-  --danger:      #A3241C;
-  --highlight:   rgba(176, 116, 20, 0.22);
+  --signal:      #9A5B06;
+  --danger:      #A6221B;
+  --highlight:   rgba(154, 91, 6, 0.18);
+  /* The guide dot in the demonstration. core.ts palette.red, verbatim: the
+     extension paints this exact value on any ground when you pick red, and
+     the demo is not allowed to flatter it. 4.7:1 on the light panel,
+     3.4:1 on the dark one — both past the 3:1 floor for a graphic. */
+  --dot:         #DC2626;
   --disc-turn:   0deg;
 
-  /* WordGlide — the companion extension's own signal, and the only hue on
-     this site that is neither the indigo accent nor the amber anchor. It is
-     the extension's actual guide colour (core.ts palette.green / the pale
-     variant theme.ts picks on dark grounds), not a re-tint of it: the page
-     is showing you a real product, so it shows you its real colour. Confined
-     to /wordglide — it never appears on a reading surface. 5.2:1 on --paper
-     light, 14.8:1 dark. */
-  --glide:       #386c46;
-  --glide-wash:  rgba(56, 108, 70, 0.16);
+  /* The guide's own colour. It tracked --accent the day the site went green
+     and it is kept as a separate token anyway: --accent is a decision about
+     this site, --glide is a fact about the extension, and if one of them ever
+     moves it should not silently drag the other. */
+  --glide:       #386C46;
+  --glide-wash:  rgba(56, 108, 70, 0.12);
   /* The guide's highlight wash is the one colour the extension does NOT
      adapt: guide.ts paints .fragment #edc96155 on every ground. Copied
      literally, because the demo is showing the real thing. */
   --glide-fill:  #edc96155;
 
-  /* Light only. The page is lit from above, the way a page on a desk is —
-     barely perceptible, and that is the point: a gradient you notice on a
-     reading surface is a gradient that is too strong. Dark sets these to none;
-     a lit ground there would read as a smudge, not as paper. */
-  --paper-image: radial-gradient(140% 95% at 50% -12%,
-                   #F8F4EC 0%, #F0EBE0 44%, #E6DDCC 100%);
-  --paper-read-image: radial-gradient(140% 95% at 50% -12%,
-                   #F2EDE3 0%, #EAE4D6 44%, #DFD5C1 100%);
+  /* The ground is flat, in every theme and every state: --paper, and nothing
+     drawn on it. Structure comes from alternating bands (§3 .band), never from
+     anything behind running text. */
+  --paper-image: none;
+  --paper-read-image: none;
 
   /* type */
-  --face-flash: "SF Pro Display", -apple-system, BlinkMacSystemFont,
-                "Segoe UI Variable Display", "Segoe UI", Roboto, "Noto Sans",
-                "Helvetica Neue", Arial, sans-serif;
-  --face-prose: Charter, "Bitstream Charter", "Iowan Old Style",
-                "Source Serif 4", "Source Serif Pro", Georgia,
+  --face-flash: "Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+                Roboto, "Helvetica Neue", Arial, sans-serif;
+  --face-prose: "Plex Serif", Charter, "Iowan Old Style", Georgia,
                 "Times New Roman", serif;
-  --face-data:  ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+  --face-data:  "Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
                 "DejaVu Sans Mono", monospace;
 
   --t-flash: clamp(1.75rem, 7.4vw, 3rem);
   /* One size above --t-xxl, used only by the two marketing pages: a
      product page opens with a name, and the reader's own headings must
      not creep up to match it. */
-  --t-hero:  clamp(2.125rem, 5.5vw, 3.25rem);
-  --t-xxl:   2.125rem;
-  --t-xl:    1.5rem;
-  --t-lg:    1.125rem;
-  --t-md:    1rem;
-  --t-sm:    0.875rem;
-  --t-xs:    0.75rem;
-  --t-2xs:   0.6875rem;
+  --t-hero:  clamp(2.5rem, 6vw, 4rem);
+  --t-xxl:   2.5rem;
+  --t-xl:    1.75rem;
+  --t-lg:    1.25rem;
+  --t-md:    1.0625rem;
+  --t-sm:    0.9375rem;
+  --t-xs:    0.8125rem;
+  --t-2xs:   0.75rem;
 
   /* spacing */
   --s1: 0.25rem;  --s2: 0.5rem;  --s3: 0.75rem;  --s4: 1rem;
@@ -115,25 +167,31 @@
   color-scheme: light dark;
 }
 
+/* Dark is not the light palette dimmed. theme.ts reads the surface the guide
+   is about to be drawn on and swaps the guide to #b7f58b the moment that
+   surface goes dark; this block does the same thing at the same value, so the
+   site and the extension change colour together and for the same reason. */
 @media (prefers-color-scheme: dark) {
   :root {
     --paper-image: none;
     --paper-read-image: none;
-    --paper:      #0F1219;
-    --paper-read: #0B0E14;
-    --panel:      #171B25;
-    --ink:        #E4E7F0;
-    --ink-soft:   #99A0B5;
-    --rule:       #262C3A;
-    --gate:       #6E7A96;
-    --accent:     #8A93FF;
-    --accent-ink: #0F1219;
-    --signal:     #F5B23C;
-    --danger:     #F08A85;
-    --highlight:  rgba(245, 178, 60, 0.20);
+    --paper:      #0E1310;
+    --paper-alt:  #151B16;
+    --paper-read: #0A0E0B;
+    --panel:      #1A221B;
+    --ink:        #E7EFE4;
+    --ink-soft:   #98A796;
+    --rule:       #293227;
+    --gate:       #7E8F7D;
+    --accent:     #B7F58B;
+    --accent-ink: #0E1310;
+    --signal:     #EDC961;
+    --danger:     #FF8F86;
+    --highlight:  rgba(237, 201, 97, 0.20);
+    --dot:        #DC2626;
     --disc-turn:  180deg;
     --glide:      #B7F58B;
-    --glide-wash: rgba(183, 245, 139, 0.18);
+    --glide-wash: rgba(183, 245, 139, 0.14);
     --glide-fill: #edc96155;
   }
 }
@@ -142,45 +200,47 @@
 :root[data-theme="dark"] {
   --paper-image: none;
   --paper-read-image: none;
-  --paper:      #0F1219;
-  --paper-read: #0B0E14;
-  --panel:      #171B25;
-  --ink:        #E4E7F0;
-  --ink-soft:   #99A0B5;
-  --rule:       #262C3A;
-  --gate:       #6E7A96;
-  --accent:     #8A93FF;
-  --accent-ink: #0F1219;
-  --signal:     #F5B23C;
-  --danger:     #F08A85;
-  --highlight:  rgba(245, 178, 60, 0.20);
+  --paper:      #0E1310;
+  --paper-alt:  #151B16;
+  --paper-read: #0A0E0B;
+  --panel:      #1A221B;
+  --ink:        #E7EFE4;
+  --ink-soft:   #98A796;
+  --rule:       #293227;
+  --gate:       #7E8F7D;
+  --accent:     #B7F58B;
+  --accent-ink: #0E1310;
+  --signal:     #EDC961;
+  --danger:     #FF8F86;
+  --highlight:  rgba(237, 201, 97, 0.20);
+  --dot:        #DC2626;
   --disc-turn:  180deg;
   --glide:      #B7F58B;
-  --glide-wash: rgba(183, 245, 139, 0.18);
+  --glide-wash: rgba(183, 245, 139, 0.14);
   --glide-fill: #edc96155;
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --paper-image: radial-gradient(140% 95% at 50% -12%,
-                   #F8F4EC 0%, #F0EBE0 44%, #E6DDCC 100%);
-  --paper-read-image: radial-gradient(140% 95% at 50% -12%,
-                   #F2EDE3 0%, #EAE4D6 44%, #DFD5C1 100%);
-  --paper:      #F0EBE0;
-  --paper-read: #EAE4D6;
-  --panel:      #F7F3EA;
-  --ink:        #1F1C17;
-  --ink-soft:   #5A5346;
-  --rule:       #D5CDBB;
-  --gate:       #8A8069;
-  --accent:     #3B45A8;
+  --paper-image: none;
+  --paper-read-image: none;
+  --paper:      #F7F9F4;
+  --paper-alt:  #EAEEE4;
+  --paper-read: #F2F5EE;
+  --panel:      #FFFDF5;
+  --ink:        #18251B;
+  --ink-soft:   #4F5C50;
+  --rule:       #D6DECD;
+  --gate:       #7B8C7C;
+  --accent:     #386C46;
   --accent-ink: #FFFFFF;
-  --signal:     #8A4600;
-  --danger:     #A3241C;
-  --highlight:  rgba(176, 116, 20, 0.22);
+  --signal:     #9A5B06;
+  --danger:     #A6221B;
+  --highlight:  rgba(154, 91, 6, 0.18);
+  --dot:        #DC2626;
   --disc-turn:  0deg;
   --glide:      #386C46;
-  --glide-wash: rgba(56, 108, 70, 0.16);
+  --glide-wash: rgba(56, 108, 70, 0.12);
   --glide-fill: #edc96155;
   color-scheme: light;
 }
@@ -214,7 +274,6 @@ body::before {
   inset: 0;
   z-index: -1;
   background-color: var(--paper);
-  background-image: var(--paper-image);
   pointer-events: none;
 }
 
@@ -309,6 +368,21 @@ a { color: var(--accent); text-underline-offset: 0.18em; }
   left: 0; right: 0; top: 0;
 }
 
+/* A section on the second ground. box-shadow paints the tint out to the
+   window on both sides without the element leaving its container, so
+   .view-idle and .product__main keep their max-width and gutter; clip-path
+   then trims what hangs past the viewport, which is what stops the shadow
+   producing a horizontal scrollbar. Bands alternate down the page and are the
+   only structure the ground carries — nothing is drawn behind running text.
+
+   No reading-state override is needed: #idleView is [hidden] while reading,
+   so none of this is rendered on a reading surface. */
+.band {
+  background: var(--paper-alt);
+  box-shadow: 0 0 0 100vmax var(--paper-alt);
+  clip-path: inset(0 -100vmax);
+}
+
 [hidden] { display: none !important; }
 
 
@@ -398,13 +472,41 @@ body[data-state="finished"] .topbar { display: none; }
    one rhythm, so the field you came to use had exactly the weight of the
    bookmarklet footer. Now: console and library are one working block, close
    together; the prose below is a separate document, pushed well clear. */
+/* The sheet is the page, not a column floating on it. 46rem centred left
+   roughly 390px of dead air on each side of a laptop, which is what a narrow
+   measure costs when it is applied to the whole layout instead of to the
+   prose inside it. The measure now lives where it belongs — .about and the
+   hero line still cap their own line length — and the layout uses the sheet. */
 .view-idle {
-  max-width: 46rem;
+  max-width: 82rem;
   margin: 0 auto;
-  padding: var(--s5) var(--s5) var(--s8);
+  padding: var(--s5) clamp(var(--s5), 4vw, var(--s8)) var(--s8);
   display: flex;
   flex-direction: column;
   gap: var(--s6);
+}
+
+/* Wide enough for two columns: the instrument on the left, what you have in
+   progress on the right, instead of one stacked on the other with the rest of
+   the screen empty. */
+@media (min-width: 64rem) {
+  .view-idle {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    column-gap: var(--s8);
+    row-gap: var(--s6);
+    align-items: start;
+  }
+  /* The gate spans the sheet. It is the one thing here that is better for
+     being wide — the dimension line has a real distance to measure, and the
+     flash has room to run — and giving the console the full width stops the
+     second column being mostly empty, which is what widening the page bought
+     on its own. */
+  .console { grid-column: 1 / -1; }
+  .idle-footer { grid-column: 1; grid-row: 2; }
+  .library { grid-column: 2; grid-row: 2; }
+  .about { grid-column: 1 / -1; }
+  .sitefoot { grid-column: 1 / -1; }
 }
 
 /* the instrument at rest: gate, the line that explains it, the one field */
@@ -419,12 +521,29 @@ body[data-state="finished"] .topbar { display: none; }
   position: relative;
   height: 8.5rem;
 }
+/* Says in words what the moving words are. Nothing on the page used to, which
+   is how the product's signature behaviour came to read as a fault. */
+.hero__caption {
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
+  color: var(--ink-soft);
+}
+.hero__head {
+  font-family: var(--face-prose);
+  font-size: var(--t-hero);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  max-width: 17ch;
+  text-wrap: balance;
+  margin-top: var(--s4);
+}
 .hero__line {
   font-family: var(--face-prose);
   font-size: var(--t-lg);
   line-height: 1.5;
-  color: var(--ink);
-  max-width: 32em;
+  color: var(--ink-soft);
+  max-width: 44ch;
   text-wrap: pretty;
 }
 
@@ -634,19 +753,8 @@ body[data-state="finished"] .topbar { display: none; }
   color: var(--ink);
   text-wrap: balance;
 }
-/* Subheads are the utility face: they label sections of a document the way the
-   readouts label the instrument, and they stay clearly a rung below the serif
-   body they introduce rather than competing with it at the same size. */
-.about h3 {
-  font-family: var(--face-data);
-  font-size: var(--t-xs);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  margin-top: var(--s5);
-  padding-top: var(--s1);
-}
+/* No .about h3. The section is three paragraphs now; subheads over a
+   paragraph each were chapter headings on a pamphlet. */
 .about p { max-width: 34em; }
 .about strong { font-weight: 600; }
 .about em { font-style: italic; }
@@ -677,9 +785,10 @@ body[data-state="finished"] .topbar { display: none; }
 /* The idle demo is a display, not a control. It must also win the height back
    from .stage — same specificity, and .stage is declared later in the file. */
 .hero__stage.stage {
-  height: 8.5rem;
+  height: 14rem;
   cursor: default;
 }
+@media (max-width: 34rem) { .hero__stage.stage { height: 10.5rem; } }
 /* The gate stays on screen for everyone. It used to be display:none for anyone
    who had read anything before — so the daily user, the only user there is,
    never saw the hero at all and the home screen opened on a grey sentence and
@@ -730,6 +839,7 @@ body[data-state="reading"]:not(.chrome-on) .stage { cursor: none; }
   top: 0;
   white-space: pre;
   text-align: right;
+  color: var(--ink);
 }
 .post {
   position: absolute;
@@ -737,6 +847,7 @@ body[data-state="reading"]:not(.chrome-on) .stage { cursor: none; }
   top: 0;
   white-space: pre;
   text-align: left;
+  color: var(--ink);
 }
 .flash--quote { font-family: var(--face-prose); font-style: italic; }
 
@@ -1605,6 +1716,14 @@ body[data-state="reading"]:not(.chrome-on) .session {
    demonstration for the eye. */
 
 .nav {
+  /* .topbar still carries the original design's max-width: 46rem and auto
+     margins, from when it was a mark sitting over a 46rem column. The nav is
+     a full-bleed bar with its own background, so it has to undo both — left
+     as they were, the bar painted a 736px panel floating in the middle of the
+     window with two hard edges. */
+  max-width: none;
+  margin-inline: 0;
+  width: 100%;
   position: sticky;
   top: 0;
   /* One below .session (§11), which is fixed over this same corner. The
@@ -1618,10 +1737,10 @@ body[data-state="reading"]:not(.chrome-on) .session {
   gap: var(--s4);
   /* The session disc is fixed over this corner; --session-gutter is the one
      number that reserves it, so the two cannot drift apart. */
-  padding: var(--s3) var(--session-gutter) var(--s3) var(--s5);
-  /* The ground under the page is a fixed gradient layer, so a flat fill here
-     would show a seam. A tinted, blurred pane keeps the paper reading as one
-     continuous surface behind it; the fallback is that same paper, opaque. */
+  padding: var(--s3) var(--session-gutter) var(--s3) clamp(var(--s5), 4vw, var(--s8));
+  /* Translucent and blurred, so content passing under it stays legible as a
+     hint rather than a hard cut. The ground is flat now, so the fallback fill
+     below is the same colour and cannot seam. */
   background: var(--paper);
   background: color-mix(in srgb, var(--paper) 78%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(10px);
@@ -1684,7 +1803,22 @@ body[data-state="reading"]:not(.chrome-on) .session {
 }
 .nav__link { position: relative; }
 
-/* The extension's own colour, naming what the other destination is. */
+/* The extension's own colour, naming what the other destination is. It is the
+   first thing to go when the bar runs out of room: at 390px the wordmark, two
+   links, this tag and the theme disc do not fit, and the disc — which is
+   fixed over the corner — was landing on top of it. The tag is the only one
+   of the four that nothing depends on. */
+/* Narrow sheets: the bar has to hold a mark, two links and the theme disc in
+   390px, and the larger type scale pushed that over — 'WordGlide' was being
+   clipped by the disc. The tag goes first because nothing depends on it, then
+   the mark gives back its tracking and a size step. Measured to fit at 360px
+   with the session gutter still reserved. */
+@media (max-width: 34rem) {
+  .nav__tag { display: none; }
+  .nav .wordmark { font-size: var(--t-sm); letter-spacing: 0.04em; }
+  .nav__link { padding: 0 var(--s2); font-size: var(--t-xs); }
+  .nav__links { gap: 0; }
+}
 .nav__tag {
   font-size: var(--t-2xs);
   color: var(--glide);
@@ -1711,9 +1845,9 @@ body[data-state="reading"]:not(.chrome-on) .session {
    demonstration for the eye. */
 
 .product__main {
-  max-width: 64rem;
+  max-width: 82rem;
   margin: 0 auto;
-  padding: var(--s4) var(--s5) var(--s8);
+  padding: var(--s4) clamp(var(--s5), 4vw, var(--s8)) var(--s8);
   display: flex;
   flex-direction: column;
   gap: var(--s7);
@@ -1740,10 +1874,11 @@ body[data-state="reading"]:not(.chrome-on) .session {
    which would push the page out of its own opening view. */
 .hero {
   display: grid;
-  gap: var(--s6);
+  gap: var(--s5);
   align-items: start;
   padding-right: var(--session-gutter);
 }
+.hero__title { margin-top: var(--s2); }
 .hero__pitch { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
 .hero__demo { min-width: 0; }
 /* The page's title, being read by the thing the page is selling: the wordmark
@@ -1819,9 +1954,12 @@ body[data-state="reading"]:not(.chrome-on) .session {
    it will be, but it is a <span role="link" aria-disabled>, not an <a>: there
    is nowhere to send anybody yet, and a button that goes nowhere is worse
    than one that says so. */
+/* Not "disabled" — not yet. At 0.55 the fill went grey and the button read
+   as broken; it now keeps its colour and says what it is in words beside it,
+   which is the only thing that was ever load-bearing here. */
 .btn--store.is-pending {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.8;
   transform: none;
 }
 .btn--store.is-pending:hover { filter: none; }
@@ -1829,8 +1967,10 @@ body[data-state="reading"]:not(.chrome-on) .session {
    capitals is decoration standing in for the one thing that actually needs
    saying, which is that you cannot click this yet. */
 .cta__soon {
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
+  font-family: var(--face-data);
+  font-size: var(--t-xs);
+  color: var(--signal);
+  white-space: nowrap;
 }
 .cta__alt {
   font-size: var(--t-sm);
@@ -1976,21 +2116,47 @@ body[data-state="reading"]:not(.chrome-on) .session {
   flex-direction: column;
   gap: var(--s5);
 }
-.install__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  gap: var(--s5) var(--s6);
+/* The only card on either marketing page, and it earns the border: everything
+   else in this section is prose, and this is the action. */
+.install__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4) var(--s6);
+  padding: var(--s5);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
 }
-.install__col { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
-.install__col h3 {
-  font-family: var(--face-data);
-  font-size: var(--t-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+/* Wraps on its own at the width where the sentence and the button stop
+   fitting side by side, which is a different number on every screen and not
+   one a breakpoint should be guessing. */
+.install__lead-copy {
+  flex: 1 1 22rem;
+  font-family: var(--face-prose);
+  font-size: var(--t-md);
+  line-height: 1.6;
+  max-width: 44ch;
+  text-wrap: pretty;
 }
-.install__col > p,
+.install__lead .cta {
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin-top: 0;
+}
+
+.install__source { display: flex; flex-direction: column; gap: var(--s3); }
+/* Read as a sentence, not stamped as a label. The tracked-out mono capitals
+   that used to sit here were a caption pretending to be structure. */
+.install__h3 {
+  font-family: var(--face-prose);
+  font-size: var(--t-lg);
+  font-weight: 400;
+  color: var(--ink);
+}
+.install__lede,
 .install__note {
   font-family: var(--face-prose);
   font-size: var(--t-sm);
@@ -1999,29 +2165,38 @@ body[data-state="reading"]:not(.chrome-on) .session {
   max-width: 56ch;
   text-wrap: pretty;
 }
-.install__col > p { max-width: 40ch; }
 
-/* The ordinals are data; the steps are prose. */
+/* The ordinals are data; the steps are prose. Five commands in order is one of
+   the few places on this site where a sequence really is a sequence. */
 .steps {
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
+  gap: var(--s3);
   counter-reset: step;
   list-style: none;
   padding: 0;
+  max-width: 62ch;
   font-family: var(--face-prose);
   font-size: var(--t-sm);
   line-height: 1.5;
 }
+/* NOT display: grid. A grid container makes a grid item of every child, and
+   the children of a step are the <a>, the <code> and the <strong> inside its
+   sentence: each one was promoted out of the text, dropped into the 1.5rem
+   ordinal track, and overflowed straight across the words beside it. The
+   ordinal comes out of flow instead and the sentence stays a sentence. */
 .steps li {
   counter-increment: step;
-  display: grid;
-  grid-template-columns: 1.5rem 1fr;
-  gap: var(--s2);
-  align-items: baseline;
+  position: relative;
+  padding-left: 2.5rem;
 }
 .steps li::before {
   content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* the step's own line box, so the ordinal sits on the first line's baseline */
+  line-height: calc(var(--t-sm) * 1.5);
   font-family: var(--face-data);
   font-size: var(--t-2xs);
   color: var(--ink-soft);
@@ -2057,29 +2232,97 @@ body[data-state="reading"]:not(.chrome-on) .session {
 }
 .limits p { font-size: var(--t-sm); color: var(--ink-soft); }
 
-.product__footer {
+/* ── the footer, the same on both pages ─────────────────────────────────── */
+
+/* It used to be three links on one line, which is a colophon, not a footer.
+   The end of either page is the one place where the other product is the most
+   useful thing on screen, so that is what most of it is.
+
+   The divider is .rule-lit-before — §3's lit rule, brightest at --anchor — and
+   the guide's dot rests on that column. Every other mark on this site is at
+   38% for a reason; this one closes the page there. It is the single piece of
+   decoration in the footer, and nothing else in here is dressed at all. */
+.sitefoot {
   position: relative;
-  padding-top: var(--s6);
+  padding-top: var(--s7);
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s5);
 }
-.product__footer p {
+.sitefoot__dot {
+  position: absolute;
+  left: var(--anchor);
+  top: 0;
+  width: 9px;
+  height: 9px;
+  /* centred on the 1px rule and on the anchor column, not beside them */
+  margin: -4px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.sitefoot__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: var(--s5) var(--s6);
+  align-items: start;
+}
+.sitefoot__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  min-width: 0;
+}
+.sitefoot__kicker {
+  font-family: var(--face-prose);
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+/* The green underline is the WordGlide wordmark's, reused: a line with
+   something travelling along it. It goes red on hover — the guide arriving —
+   which is the only hover effect on either page and is spent here. */
+.sitefoot__cross {
+  font-family: var(--face-prose);
+  font-size: var(--t-xl);
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--accent);
+  transition: border-color var(--d-med) var(--ease);
+}
+.sitefoot__cross:hover { border-bottom-color: var(--dot); }
+.sitefoot__line {
   font-family: var(--face-prose);
   font-size: var(--t-sm);
   line-height: 1.6;
   color: var(--ink-soft);
-  max-width: 60ch;
+  max-width: 42ch;
+  text-wrap: pretty;
 }
-.footer__links {
+
+/* Two items, spaced apart. Not margin-left: auto on the second one — that
+   holds the indent when the row wraps, so on a phone the line arrived pushed
+   halfway across the screen. space-between puts a wrapped line's only item
+   back at the left, with no breakpoint to get wrong. */
+.sitefoot__fine {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s4);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2) var(--s5);
   font-family: var(--face-data);
   font-size: var(--t-xs);
+  color: var(--ink-soft);
 }
-.footer__links a { color: var(--accent); text-decoration: none; }
-.footer__links a:hover { text-decoration: underline; }
+.sitefoot__src {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+}
+.sitefoot__fine a { color: var(--accent); text-decoration: none; }
+.sitefoot__fine a:hover { text-decoration: underline; }
 
 
 /* ── the guide demonstration, on both pages ─────────────────────────────── */
@@ -2128,17 +2371,36 @@ body[data-state="reading"]:not(.chrome-on) .session {
 
 /* No transition: the sweep is driven frame by frame off the reading clock,
    the way guide.ts drives it. A CSS transition here would be a second, slower
-   clock fighting the first. */
+   clock fighting the first.
+
+   Red, not green, and deliberately so. The guide is the one thing on the page
+   that is moving and the one thing you are meant to watch, and on a page built
+   out of the extension's green it would be camouflage. core.ts ships red as a
+   real choice in palette.red, so this is a setting, not a liberty. */
 .guide-cursor {
   position: absolute;
   top: 0;
   left: 0;
-  color: var(--glide);
+  color: var(--dot);
   filter: drop-shadow(0 1px 1px #193b3826);
   transform: translate3d(-100px, -100px, 0);
   will-change: transform;
 }
 .guide-cursor svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* guide.ts's trail, rule for rule: 30% opacity to nothing, 180ms, linear, and
+   it stays gone when it is done. Under the dot, so it reads as something the
+   dot left rather than something it is dragging. */
+.guide-trail { position: absolute; inset: 0; }
+.trail-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: var(--dot);
+  animation: trail-fade 180ms linear forwards;
+}
+@keyframes trail-fade { from { opacity: 0.3; } to { opacity: 0; } }
 
 /* 4px radius, the 130ms cap and the easing curve are guide.ts's .fragment. */
 .guide-box {
@@ -2210,9 +2472,10 @@ body[data-state="reading"]:not(.chrome-on) .session {
 
 /* ── responsive ─────────────────────────────────────────────────────────── */
 
-@media (min-width: 60rem) {
-  .hero { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); gap: var(--s7); }
-}
+/* Stacked at every width, the same shape as the home page: the demonstration
+   leads, then the name, the sentence and the button. Two columns would put the
+   demo in whichever track it was given rather than at full size, and the demo
+   is the argument this page makes. */
 
 @media (max-width: 559px) {
   .product__main {
@@ -2224,6 +2487,8 @@ body[data-state="reading"]:not(.chrome-on) .session {
   .modes__opt span { padding: 0 var(--s3); font-size: var(--t-xs); }
   .glance { padding: var(--s4); }
   .glance__list { gap: var(--s4); }
+  .install__lead { padding: var(--s4); }
+  .steps li { padding-left: 2.25rem; }
 
   /* The table stops being a table and becomes two labelled readings per row:
      three columns at 360px is four words a line and unreadable. */
@@ -2251,4 +2516,150 @@ body[data-state="reading"]:not(.chrome-on) .session {
    motion means no unrequested animation, not no product. */
 @media (prefers-reduced-motion: reduce) {
   .guide-box { transition: none; }
+  /* glide-demo.js already refuses to drop one; this is the second lock. */
+  .trail-dot { display: none; }
 }
+
+
+/* 13. THE FIGURE ======================================================== */
+
+/* All that survives of the Blueprint pass, and it earns its place: the
+   drawing on /wordglide shows the guide sweeping a word, stopping at the line
+   end and settling before it resumes, with the diagonal it does not take
+   drawn faint. Prose can describe one of those; a drawing shows all three at
+   once, beside the live demo they can be checked against.
+
+   The dimension line and callout that annotated the home gate are gone. They
+   were the other half of that pass, and drawing more lines beside a gate
+   somebody already found confusing was the opposite of what it needed. The
+   gate carries a caption in words instead. */
+
+/* ── the figure ─────────────────────────────────────────────────────────── */
+
+.figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.figure__lede {
+  font-family: var(--face-prose);
+  font-size: var(--t-md);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  max-width: 56ch;
+  text-wrap: pretty;
+}
+/* The drawing sits on the panel rather than the sheet, so the grid does not
+   show through the thing being drawn — a drawing is made ON paper, not out
+   of it. It scrolls rather than shrinking below its legible size: a diagram
+   squeezed to 320px is a diagram nobody can read. */
+.drawing {
+  margin: var(--s3) 0 0;
+  padding: var(--s4);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r2);
+  overflow-x: auto;
+}
+.drawing svg { display: block; width: 100%; min-width: 34rem; height: auto; }
+
+.dw-text { font-family: var(--face-prose); font-size: 21px; fill: var(--ink); }
+.dw-path { stroke: var(--glide); stroke-width: 2; fill: none; }
+.dw-arrow { fill: var(--glide); }
+.dw-tick  { stroke: var(--glide); stroke-width: 1; opacity: 0.45; }
+.dw-dash  { stroke: var(--glide); stroke-width: 2; stroke-dasharray: 3 4; fill: none; }
+.dw-dim   { stroke: var(--signal); stroke-width: 1; fill: none; }
+/* The path it deliberately does not take, drawn faint so the absence is
+   legible. A drawing can show a rejected option; prose has to describe it. */
+.dw-ghost { stroke: var(--ink-soft); stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.4; fill: none; }
+.dw-anno {
+  font-family: var(--face-data);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  fill: var(--ink-soft);
+}
+.dw-anno--key { fill: var(--signal); }
+.dw-anno--no  { fill: var(--ink-soft); opacity: 0.75; }
+
+
+/* 14. THE POINTER ======================================================= */
+
+/* The front page replaces the mouse cursor with the extension's dot and its
+   trail; js/cursor.js has the argument for why, and the four things it
+   refuses to do. Everything here is inert unless that file has mounted and
+   put .has-pointer on the body, which it does only in the idle states — so
+   the reader itself never sees a rule in this section.
+
+   Specificity: (0,1,1), one class and one element. That beats the
+   cursor: pointer on .btn and every other single-class rule in the sheet,
+   and the text-field rule is the same weight and comes after, so it wins
+   where it has to. No !important anywhere. */
+body.has-pointer,
+body.has-pointer * { cursor: none; }
+body.has-pointer input,
+body.has-pointer textarea { cursor: text; }
+/* (0,2,0) and (0,2,1), so both beat the (0,1,1) above. The demonstration panel
+   draws the real guide; the mouse hands it back to the browser rather than
+   putting a second red dot in the same box. */
+body.has-pointer .glide__page,
+body.has-pointer .glide__page * { cursor: auto; }
+
+.pointer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+
+/* Nothing is drawn until the mouse has actually moved. A dot parked in the
+   corner of a page nobody has touched reads as a rendering fault. */
+.pointer:not([data-seen]) .pointer__dot { opacity: 0; }
+
+.pointer__dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--dot);
+  /* Position is set frame by frame in JS and must not be transitioned — a
+     lagging cursor is a broken cursor. Only the shape eases, which is why
+     the dot is centred with a second translate rather than by offsetting
+     its own box: it stays under the pointer at every size. */
+  transition: width var(--d-med) var(--ease),
+              height var(--d-med) var(--ease),
+              background-color var(--d-med) var(--ease),
+              box-shadow var(--d-med) var(--ease),
+              opacity var(--d-fast) linear;
+}
+
+/* Over anything clickable the dot opens into the extension's outline mode:
+   same colour, hollow instead of solid, and big enough to ring what it is
+   pointing at rather than cover it. */
+.pointer[data-shape="ring"] .pointer__dot {
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--dot);
+}
+/* Over a text field the caret is the pointer; inside the demonstration the
+   guide is. */
+.pointer[data-shape="text"] .pointer__dot,
+.pointer[data-shape="cede"] .pointer__dot { opacity: 0; }
+.pointer[data-press] .pointer__dot { width: 9px; height: 9px; }
+/* after the two above, because both match a pressed ring */
+.pointer[data-press][data-shape="ring"] .pointer__dot { width: 28px; height: 28px; }
+
+.pointer__drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dot);
+  animation: pointer-fade 260ms linear forwards;
+}
+@keyframes pointer-fade { from { opacity: 0.35; } to { opacity: 0; } }
