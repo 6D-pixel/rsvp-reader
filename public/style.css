@@ -506,6 +506,7 @@ body[data-state="finished"] .topbar { display: none; }
   .idle-footer { grid-column: 1; grid-row: 2; }
   .library { grid-column: 2; grid-row: 2; }
   .about { grid-column: 1 / -1; }
+  .sitefoot { grid-column: 1 / -1; }
 }
 
 /* the instrument at rest: gate, the line that explains it, the one field */
@@ -2231,29 +2232,97 @@ body[data-state="reading"]:not(.chrome-on) .session {
 }
 .limits p { font-size: var(--t-sm); color: var(--ink-soft); }
 
-.product__footer {
+/* ── the footer, the same on both pages ─────────────────────────────────── */
+
+/* It used to be three links on one line, which is a colophon, not a footer.
+   The end of either page is the one place where the other product is the most
+   useful thing on screen, so that is what most of it is.
+
+   The divider is .rule-lit-before — §3's lit rule, brightest at --anchor — and
+   the guide's dot rests on that column. Every other mark on this site is at
+   38% for a reason; this one closes the page there. It is the single piece of
+   decoration in the footer, and nothing else in here is dressed at all. */
+.sitefoot {
   position: relative;
-  padding-top: var(--s6);
+  padding-top: var(--s7);
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s5);
 }
-.product__footer p {
+.sitefoot__dot {
+  position: absolute;
+  left: var(--anchor);
+  top: 0;
+  width: 9px;
+  height: 9px;
+  /* centred on the 1px rule and on the anchor column, not beside them */
+  margin: -4px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.sitefoot__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: var(--s5) var(--s6);
+  align-items: start;
+}
+.sitefoot__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  min-width: 0;
+}
+.sitefoot__kicker {
+  font-family: var(--face-prose);
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+/* The green underline is the WordGlide wordmark's, reused: a line with
+   something travelling along it. It goes red on hover — the guide arriving —
+   which is the only hover effect on either page and is spent here. */
+.sitefoot__cross {
+  font-family: var(--face-prose);
+  font-size: var(--t-xl);
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--accent);
+  transition: border-color var(--d-med) var(--ease);
+}
+.sitefoot__cross:hover { border-bottom-color: var(--dot); }
+.sitefoot__line {
   font-family: var(--face-prose);
   font-size: var(--t-sm);
   line-height: 1.6;
   color: var(--ink-soft);
-  max-width: 60ch;
+  max-width: 42ch;
+  text-wrap: pretty;
 }
-.footer__links {
+
+/* Two items, spaced apart. Not margin-left: auto on the second one — that
+   holds the indent when the row wraps, so on a phone the line arrived pushed
+   halfway across the screen. space-between puts a wrapped line's only item
+   back at the left, with no breakpoint to get wrong. */
+.sitefoot__fine {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s4);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2) var(--s5);
   font-family: var(--face-data);
   font-size: var(--t-xs);
+  color: var(--ink-soft);
 }
-.footer__links a { color: var(--accent); text-decoration: none; }
-.footer__links a:hover { text-decoration: underline; }
+.sitefoot__src {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+}
+.sitefoot__fine a { color: var(--accent); text-decoration: none; }
+.sitefoot__fine a:hover { text-decoration: underline; }
 
 
 /* ── the guide demonstration, on both pages ─────────────────────────────── */
@@ -2530,6 +2599,11 @@ body.has-pointer,
 body.has-pointer * { cursor: none; }
 body.has-pointer input,
 body.has-pointer textarea { cursor: text; }
+/* (0,2,0) and (0,2,1), so both beat the (0,1,1) above. The demonstration panel
+   draws the real guide; the mouse hands it back to the browser rather than
+   putting a second red dot in the same box. */
+body.has-pointer .glide__page,
+body.has-pointer .glide__page * { cursor: auto; }
 
 .pointer {
   position: fixed;
@@ -2570,8 +2644,10 @@ body.has-pointer textarea { cursor: text; }
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--dot);
 }
-/* Over a text field the caret is the pointer. */
-.pointer[data-shape="text"] .pointer__dot { opacity: 0; }
+/* Over a text field the caret is the pointer; inside the demonstration the
+   guide is. */
+.pointer[data-shape="text"] .pointer__dot,
+.pointer[data-shape="cede"] .pointer__dot { opacity: 0; }
 .pointer[data-press] .pointer__dot { width: 9px; height: 9px; }
 /* after the two above, because both match a pressed ring */
 .pointer[data-press][data-shape="ring"] .pointer__dot { width: 28px; height: 28px; }

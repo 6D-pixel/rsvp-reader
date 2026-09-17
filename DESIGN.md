@@ -747,10 +747,36 @@ Four refusals, all measured:
   every single-class `cursor:` in the sheet, and the input rule is the same weight and comes
   after. No `!important` anywhere.
 
-`/wordglide` does not load it. Two red dots on the page that is about a red dot would be one too
-many.
+Both pages load it. Inside `/wordglide`'s demonstration panel it hands the cursor straight back to
+the browser — that box already has a red dot sweeping it, and *the guide is the only thing moving*
+is the claim the whole page makes, so a second identical dot roaming the same box would be arguing
+against it. The cede is in two places and needs both: `data-shape="cede"` hides the drawn dot, and
+`body.has-pointer .glide__page` at (0,2,0) restores the native one. Either alone leaves half a
+cursor behind.
 
-### 10.6 Measured, not assumed
+### 10.6 The footer
+
+Three links on one line is a colophon, not a footer. The end of either page is the one place where
+the *other* product is the most useful thing on the screen, so that is what most of it is now: the
+page's own mark and a sentence, the other product as a named link with a sentence, and a fine line
+carrying both sources and the privacy claim.
+
+The one piece of decoration is the divider. It is `.rule-lit-before` — §3's lit rule, which is
+brightest at `--anchor` and fades to nothing at both ends — with the guide's dot resting on that
+same column. Everything on this site happens at 38%: the pivot is pinned there, every rule is
+brightest there, and now the page closes there. On `/wordglide` the same mark reads as the guide
+having finished the last line. `left: var(--anchor)`, never a number of its own; the test fails if
+that is ever hard-coded.
+
+The cross-link's underline is the WordGlide wordmark's green, and it turns `--dot` red on hover —
+the guide arriving. That is the only hover effect on either page, and it is spent here.
+
+`.sitefoot__fine` uses `justify-content: space-between`, not `margin-left: auto` on the second
+item: auto-margin holds its indent when the row wraps, so on a phone the privacy line arrived
+pushed halfway across the screen. `space-between` puts a wrapped line's only item back at the left,
+with no breakpoint to get wrong.
+
+### 10.7 Measured, not assumed
 
 - Pivot against the anchor rail: **0.0px** at 1512, 390 and 360px; flash box one line tall.
 - Horizontal overflow 0px on both pages, both themes, at 1440 and 390.
@@ -758,4 +784,6 @@ many.
   clear-on-line-return rule, observed rather than asserted.
 - The pointer: 14 behavioural checks, including reduced motion and a touch context mounting
   nothing, and the native cursor returning the moment `data-state` leaves idle.
+- The footer dot: 0.0px off the anchor column and 0.5px off the 1px rule's centre — i.e. on it —
+  on both pages, both themes, at 1280 and 390.
 - No console errors on either page in either theme.

@@ -410,16 +410,42 @@
       or that one speed suits everybody.</p>
   </section>
 
-  <footer class="product__footer rule-lit-before">
-    <p class="footer__links">
-      <a href="/">RSVP Reader</a>
-      <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
-      <a href="https://github.com/6D-pixel/rsvp-reader">Site source</a>
+  <!-- The same footer the reader carries, pointing the other way. The divider
+       is the site's lit rule with the guide's dot resting at --anchor — here it
+       reads as the guide having finished the last line of the page. -->
+  <footer class="sitefoot rule-lit-before">
+    <span class="sitefoot__dot" aria-hidden="true"></span>
+
+    <div class="sitefoot__cols">
+      <div class="sitefoot__col">
+        <p class="wordmark">WordGlide</p>
+        <p class="sitefoot__line">A reading guide for the page you are already on, free and open
+          source. Chrome and Brave, on desktop.</p>
+      </div>
+
+      <div class="sitefoot__col">
+        <p class="sitefoot__kicker">There is a second one</p>
+        <a class="sitefoot__cross" href="/">RSVP Reader</a>
+        <p class="sitefoot__line">For when you would have hit reader mode anyway: paste a link and
+          read the article a few words at a time, at a point that never moves.</p>
+      </div>
+    </div>
+
+    <p class="sitefoot__fine">
+      <span class="sitefoot__src">
+        <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
+        <a href="https://github.com/6D-pixel/rsvp-reader">Site source</a>
+      </span>
+      <span class="sitefoot__quiet">No account, no tracking, no analytics.</span>
     </p>
   </footer>
 
 </main>
 
 <script type="module" src="/js/wordglide.js"></script>
+<!-- The same pointer the reader's page uses. It cedes the demonstration panel
+     back to the browser: that box already has a red dot in it, and the guide
+     being the only thing moving is the claim the whole page makes. -->
+<script type="module" src="/js/cursor.js"></script>
 </body>
 </html>

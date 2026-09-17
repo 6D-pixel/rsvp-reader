@@ -23,6 +23,11 @@
        are flashing. That rule has to keep winning.
      · take the caret off a text field. Losing the I-beam over the one input
        on the page would cost something real and buy nothing.
+     · share a box with the real guide. Inside /wordglide's demonstration panel
+       the pointer hands the cursor straight back to the browser: that panel
+       already has a red dot sweeping it, and "the guide is the only thing
+       moving" is the claim the entire page makes. A second identical dot
+       roaming the same box would be arguing against it.
    ========================================================================= */
 
 const FINE = window.matchMedia?.('(hover: hover) and (pointer: fine)');
@@ -43,6 +48,7 @@ const LIVE = new Set(['idle', 'loading']);
 
 const HOT = 'a, button, summary, label, [role="link"], [role="button"], .btn';
 const TEXT = 'input, textarea, [contenteditable="true"]';
+const CEDE = '.glide__page';
 
 export function mountPointer(doc = document) {
   if (!FINE?.matches || STILL?.matches) return null;
@@ -104,7 +110,12 @@ export function mountPointer(doc = document) {
      directions and there is no "out" to get wrong. */
   doc.addEventListener('pointerover', (e) => {
     const t = e.target;
-    const next = t?.closest?.(TEXT) ? 'text' : t?.closest?.(HOT) ? 'ring' : 'dot';
+    // CEDE first: a word in the demo is inside a panel we have given up, and
+    // the links in its controls must not pull the ring back out of it.
+    const next = t?.closest?.(CEDE) ? 'cede'
+      : t?.closest?.(TEXT) ? 'text'
+      : t?.closest?.(HOT) ? 'ring'
+      : 'dot';
     if (next === layer.dataset.shape) return;
     layer.dataset.shape = next;
     if (next !== 'dot') clear();

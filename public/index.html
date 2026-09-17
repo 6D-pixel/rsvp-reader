@@ -168,6 +168,38 @@
         settings stay in your own browser.</p>
     </section>
 
+    <!-- The end of the page. The divider is the site's lit rule — brightest at
+         --anchor — with the guide's dot resting on that column: the same 38%
+         the pivot is pinned to, and the one piece of geometry everything here
+         is built on. The footer's real job is the second product, so that is
+         what it is mostly made of. -->
+    <footer class="sitefoot rule-lit-before">
+      <span class="sitefoot__dot" aria-hidden="true"></span>
+
+      <div class="sitefoot__cols">
+        <div class="sitefoot__col">
+          <p class="wordmark">RSVP<span>·Reader</span></p>
+          <p class="sitefoot__line">Paste a link and read the article here, a few words at a time,
+            at a point that never moves.</p>
+        </div>
+
+        <div class="sitefoot__col">
+          <p class="sitefoot__kicker">There is a second one</p>
+          <a class="sitefoot__cross" href="/wordglide">WordGlide</a>
+          <p class="sitefoot__line">A reading guide for the page you are already on. The layout,
+            the images and the links stay exactly where the author left them.</p>
+        </div>
+      </div>
+
+      <p class="sitefoot__fine">
+        <span class="sitefoot__src">
+          <a href="https://github.com/6D-pixel/rsvp-reader">Site source</a>
+          <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
+        </span>
+        <span class="sitefoot__quiet">No account, no tracking, no analytics.</span>
+      </p>
+    </footer>
+
   </section>
 
   <!-- ══ READER (reading / paused / peek) ══════════════════════════════ -->
@@ -356,9 +388,10 @@
 </template>
 
 <script type="module" src="/js/main.js"></script>
-<!-- The pointer. Separate from the reader on purpose: if it fails to load,
-     or the browser has no fine pointer, or reduced motion is on, the page is
-     exactly what it was and nothing in app.js knows the difference. -->
+<!-- The pointer, on both pages. Separate from the reader on purpose: if it
+     fails to load, or the browser has no fine pointer, or reduced motion is on,
+     the page is exactly what it was and nothing in app.js knows the
+     difference. -->
 <script type="module" src="/js/cursor.js"></script>
 </body>
 </html>

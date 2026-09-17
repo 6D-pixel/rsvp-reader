@@ -139,7 +139,7 @@ shape that shows the motion.
     public/js/wordglide.js  controls around the guide demonstration
     public/js/glide-demo.js the guide itself, on the extension's own timings
     public/js/theme.js      the session theme control, shared by both pages
-    public/js/cursor.js     the front page's pointer: the guide dot, borrowed for the mouse
+    public/js/cursor.js     both pages' pointer: the guide dot, borrowed for the mouse
     test/                tokenize · boot · wordglide (offline) · pinning · smoke (network)
 
 Zero framework, no build step, no bundler: native ES modules served as static files, plus one

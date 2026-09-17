@@ -261,8 +261,39 @@ check('hiding the cursor is scoped to .has-pointer',
   && !/\n\s*\*\s*\{[^}]*cursor:\s*none/.test(css));
 check('text fields keep their caret under the custom pointer',
   /body\.has-pointer textarea \{ cursor: text/.test(css));
-check('the custom pointer never reaches the product page',
-  !html.includes('js/cursor.js') && reader.includes('js/cursor.js'));
+check('both pages take the custom pointer',
+  html.includes('js/cursor.js') && reader.includes('js/cursor.js'));
+// The demonstration panel draws the real guide. A second red dot roaming the
+// same box would be arguing against the claim the page is making, so the
+// pointer gives that panel back to the browser — in CSS and in the shape it
+// picks, because either one alone leaves half a cursor behind.
+check('the pointer cedes the demonstration panel',
+  /body\.has-pointer \.glide__page[\s\S]{0,80}cursor:\s*auto/.test(css)
+  && /\[data-shape="cede"\] \.pointer__dot/.test(css));
+
+// ── the footer ──────────────────────────────────────────────────────────
+// Same component on both pages, and its job is the other product: whichever
+// page you are on, the footer offers the one you are not.
+for (const [label, src, here, there] of [
+  ['the product page', html, '/wordglide', '/'],
+  ['the reader', reader, '/', '/wordglide'],
+]) {
+  const { document: d } = parseHTML(src);
+  const foot = d.querySelector('footer.sitefoot');
+  check(`${label} carries the footer`, foot !== null);
+  check(`${label} footer offers the other product`,
+    foot?.querySelector(`a.sitefoot__cross[href="${there}"]`) !== null);
+  check(`${label} footer does not link back to itself`,
+    foot?.querySelector(`a.sitefoot__cross[href="${here}"]`) === null);
+  check(`${label} footer names both sources`,
+    foot?.querySelectorAll('a[href^="https://github.com/6D-pixel/"]').length === 2,
+    String(foot?.querySelectorAll('a[href^="https://github.com/6D-pixel/"]').length));
+  check(`${label} footer carries the dot at the anchor`,
+    foot?.querySelector('.sitefoot__dot') !== null
+    && foot?.classList.contains('rule-lit-before') === true);
+}
+check('the footer dot sits on --anchor, not a number of its own',
+  /\.sitefoot__dot \{[^}]*left:\s*var\(--anchor\)/.test(css));
 // One stylesheet dresses three pages; a bare element selector in §12 would
 // reach into the reader's own text view.
 check('section 12 styles no bare element selector',
