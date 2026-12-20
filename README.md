@@ -101,10 +101,8 @@ obvious and then say which one you want:
 
 Its page is a product page, not an essay: the live demo leads at full width, then the name, the
 sentence and the button; the detail is a grid of eight short features, and the Chrome Web Store
-button ships as an
-`aria-disabled` span with a *Coming soon* badge until the listing exists — a primary call to action
-that goes nowhere is worse than one that says so. When the listing lands, two `<span>`s become
-`<a href>`s; the test fails if only one of them does.
+button links to the published listing. Both copies of that button must agree; the test fails if
+only one of them is a real link.
 
 It is a static document, not a second app: no state machine, no router, a small module for the
 theme control and one for the demonstration. The demonstration is the reader's hero turned inside out —

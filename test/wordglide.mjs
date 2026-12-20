@@ -7,9 +7,9 @@
 //      the whole page makes — the extension lights the words already on the
 //      page instead of re-rendering them — so a demo that mutated its own
 //      paragraph would be arguing against the thing it is demonstrating.
-//   2. The Chrome Web Store button must never be a link that goes nowhere. The
-//      listing is not published, so it ships as an aria-disabled span with a
-//      visible "Coming soon" badge; there are two copies of it and they must
+//   2. The Chrome Web Store button must never be a link that goes nowhere. Before the
+//      listing was published it shipped as an aria-disabled span with a
+//      visible "Coming soon" badge; now both are real links. There are two copies of it and they must
 //      agree, because updating one and forgetting the other is exactly how a
 //      dead primary CTA reaches production.
 //   3. The theme control shares 'rsvp:prefs' with the reader. It has to change
@@ -157,7 +157,8 @@ check('every pending store button carries a visible Coming soon badge',
 check('the store buttons all agree with each other',
   new Set(stores.map((el) => `${el.tagName}|${el.classList.contains('is-pending')}`)).size === 1);
 check('while pending, there is a route that works today',
-  /building it from\s+source/i.test(dom.document.body.textContent || '')
+  !stores.some((el) => el.classList.contains('is-pending'))
+  || /building it from\s+source/i.test(dom.document.body.textContent || '')
   && dom.document.querySelector('a[href*="github.com/6D-pixel/wordglide"]') !== null);
 
 // ── theme: one shared field, changed in place ───────────────────────────
