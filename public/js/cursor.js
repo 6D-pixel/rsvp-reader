@@ -48,7 +48,7 @@ const LIVE = new Set(['idle', 'loading']);
 
 const HOT = 'a, button, summary, label, [role="link"], [role="button"], .btn';
 const TEXT = 'input, textarea, [contenteditable="true"]';
-const CEDE = '.glide__page';
+const CEDE = '.glide__page, .field, input[type="range"]';
 
 export function mountPointer(doc = document) {
   if (!FINE?.matches || STILL?.matches) return null;

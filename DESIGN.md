@@ -1,5 +1,9 @@
 # RSVP Reader — Design Specification (v2)
 
+Status: **§11 is the current visual direction** and replaces the palette, type and front page
+described before it. The behaviour rules in §1 to §10 (one paint per flash, chrome that leaves,
+the session gutter) still hold. The original status line follows.
+
 Status: design of record. Pairs with `PLAN.md`. The implementer builds `public/js/*` against the
 markup in `public/index.html` and the finished CSS in `public/style.css`; both are complete and
 final in this repo. Nothing here requires inventing a value.
@@ -787,3 +791,38 @@ with no breakpoint to get wrong.
 - The footer dot: 0.0px off the anchor column and 0.5px off the 1px rule's centre — i.e. on it —
   on both pages, both themes, at 1280 and 390.
 - No console errors on either page in either theme.
+
+---
+
+## 11. The pile
+
+An article is a pile of words. The front page heaps the unread ones on the right, holds each group
+still in the middle long enough to be read, and drops it on the read pile on the left. It replaces
+the Doppler pass (circular wavefronts and a squeezed line), which the client found cool but did not
+like; its palette, type and page structure were kept.
+
+- **Colour is position.** `--past` coral has been read, `--ahead` marigold has not (and `--accent`, the
+  same marigold, is every button that takes you there), `--signal` pink is the letter on the anchor and the
+  post between the piles. The progress bar, library rows, contents and speed slider use the same
+  split. Coral is only ever large text or a fill.
+- **The physics is real** (`js/physics.js`): an impulse solver for boxes with friction and spin, 120
+  steps a second. Words can be picked up and thrown; a click or tap elsewhere knocks the pile.
+- **Nothing crosses the reading line.** Words arrive from under it and leave from under it.
+- **It stops at the front door.** While reading there is only the line. The pile returns on the
+  finish screen, made of the words you just read.
+- Reduced motion shows one settled frame. The front page has a pause button.
+
+**One axis.** `--anchor` is 50%, and the pivot is the letter nearest the middle of the group rather
+than the classic recognition point, so groups sit centred on it. Headings and controls are centred;
+running text stays ranged left in a centred column. The wordmark and theme control share `--edge`
+with the page's container, so nothing has an inset of its own.
+
+Type: Google Sans Flex for the interface and the line, Literata for sustained prose. Both OFL,
+self-hosted, 172 KB together.
+
+**One palette, two grounds.** A games table: green felt with the words as painted tiles. Marigold
+`#FFC933` is unread and every button, coral `#FF7350` is read, pink is the anchored letter. The
+piles sit on felt in both themes (`.felt`). Dark pages are the felt (`#0B2A22`); light pages are a pale
+tint of it (`#F1F8F2`), where tracks and stream words use darker marigold and coral, and links are
+green. Earlier red-and-blue versions were turned down: the client did not want a blue theme. Copy
+names the piles by side, never by colour.

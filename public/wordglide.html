@@ -24,7 +24,7 @@
 <meta name="twitter:description" content="The page stays exactly where it is. The guide moves through it, one word at a time." />
 <meta name="twitter:image" content="https://speedreader-app.vercel.app/og-wordglide.png" />
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='none'/%3E%3Crect x='6' y='22' width='20' height='2' rx='1' fill='%23386c46'/%3E%3Ctext x='16' y='19' text-anchor='middle' font-family='Helvetica,Arial,sans-serif' font-size='17' font-weight='600' fill='%23386c46'%3E%E2%86%97%3C/text%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='14.5' y='3' width='3' height='26' fill='%23E0489F'/%3E%3Crect x='1' y='21' width='11' height='8' rx='1.5' fill='%23FF7350'/%3E%3Cg fill='%23FFC933'%3E%3Crect x='20' y='21' width='11' height='8' rx='1.5'/%3E%3Crect x='20.5' y='11' width='11' height='8' rx='1.5' transform='rotate(-14 26 15)'/%3E%3C/g%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="stylesheet" href="/style.css" />
 
@@ -44,10 +44,14 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "featureList": [
     "Reads the page in place, without extracting or re-typesetting it",
+    "Selects the page's text, draws a line to the first word and waits for Space",
     "Cursor, highlight or outline guide",
     "Hand, dot or arrow cursor, with adjustable size and stroke",
+    "Highlight or outline one to four words at a time",
+    "Six highlight colours",
+    "Dark page shows a light article or PDF in dark colours",
     "60 to 1000 words per minute, with longer beats at punctuation",
-    "Click any word to set where reading starts and ends",
+    "Set start and Set end choose the first and last word",
     "Guide colour adapts to the article's own background",
     "Smooth auto-scroll that pauses the moment you touch the page",
     "Works on ordinary articles and on rendered GitHub READMEs"
@@ -66,7 +70,7 @@
 <a class="u-skip" href="#main">Skip to the content</a>
 
 <header class="topbar nav" id="topbar">
-  <a class="wordmark wordmark--link" href="/">RSVP<span>·Reader</span></a>
+  <a class="wordmark wordmark--link" href="/"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="3" width="3" height="26"/><rect x="1" y="21" width="11" height="8" rx="1.5"/><rect x="20" y="21" width="11" height="8" rx="1.5"/><rect x="20.5" y="11" width="11" height="8" rx="1.5" transform="rotate(-14 26 15)"/></svg>RSVP Reader</a>
   <nav class="nav__links" aria-label="Products">
     <a class="nav__link" href="/">Reader</a>
     <a class="nav__link is-current" href="/wordglide" aria-current="page">
@@ -88,6 +92,35 @@
        be scrolled to. Real, selectable prose with the guide drawn over the
        top: exactly what the extension does to an article. -->
   <section class="hero">
+    <div class="hero__pitch">
+      <h1 class="hero__title">
+        <span class="hero__word">WordGlide<span class="hero__hand" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="var(--panel)" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 17V5a3 3 0 0 1 6 0v8a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v2a2 2 0 0 1 4 0v5c0 4-3 8-7 8h-8c-2.5 0-4-1-5.5-3L4 20a2.7 2.7 0 0 1 4-3.5l3 3.5Z"
+                  transform="translate(-1 0) scale(.97)"/>
+          </svg>
+        </span></span>
+      </h1>
+      <p class="hero__thesis">A free reading guide for the page you are already on. It leaves the
+        layout, the images, the links and the code exactly where they are, and glides through the
+        words at the pace you set.</p>
+      <p class="cta">
+        <a class="btn btn--primary btn--store" href="https://chromewebstore.google.com/detail/wordglide/ibghkeejkgpilefhjnddglhkbjcpggdd">
+          <span class="btn__store-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          Get it on the Chrome Web Store
+        </a>
+      </p>
+      <p class="cta__alt">Or <a href="#installHeading">build it from source</a> — about a minute,
+        and it is the same extension.</p>
+    </div>
+
     <div class="hero__demo glide" id="glide" data-playing="false">
       <h2 class="u-sr-only" id="demoHeading">Try it here</h2>
 
@@ -154,35 +187,6 @@
         <span class="glide__hint data" id="glideStatus"></span>
       </p>
     </div>
-    <div class="hero__pitch">
-      <h1 class="hero__title">
-        <span class="hero__word">WordGlide<span class="hero__hand" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="var(--panel)" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round">
-            <path d="M11 17V5a3 3 0 0 1 6 0v8a2.5 2.5 0 0 1 5 0v2a2.5 2.5 0 0 1 5 0v2a2 2 0 0 1 4 0v5c0 4-3 8-7 8h-8c-2.5 0-4-1-5.5-3L4 20a2.7 2.7 0 0 1 4-3.5l3 3.5Z"
-                  transform="translate(-1 0) scale(.97)"/>
-          </svg>
-        </span></span>
-      </h1>
-      <p class="hero__thesis">A free reading guide for the page you are already on. It leaves the
-        layout, the images, the links and the code exactly where they are, and glides through the
-        words at the pace you set.</p>
-      <p class="cta">
-        <a class="btn btn--primary btn--store" href="https://chromewebstore.google.com/detail/wordglide/ibghkeejkgpilefhjnddglhkbjcpggdd">
-          <span class="btn__store-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/>
-              <circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M12 8.4h9.6M8.9 13.8 4.1 5.5M15.1 13.8l-4.8 8.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-          </span>
-          Get it on the Chrome Web Store
-        </a>
-      </p>
-      <p class="cta__alt">Or <a href="#installHeading">build it from source</a> — about a minute,
-        and it is the same extension.</p>
-    </div>
-
   </section>
 
   <!-- ══ HOW IT MOVES ════════════════════════════════════════════════════
@@ -197,7 +201,7 @@
       flickers. All three are visible above; this is what they are.</p>
 
     <figure class="drawing">
-      <svg viewBox="0 0 860 238" role="img"
+      <svg viewBox="-55 0 860 238" role="img"
            aria-label="A drawing of two lines of text. Under the first, an arrow sweeps across each word and the gap after it. At the line end the path stops and restarts at the left of the second line with no diagonal between them, marked as a 120 millisecond settle.">
         <!-- line one -->
         <text class="dw-text" x="24" y="52">A reading guide does not move</text>
@@ -250,8 +254,8 @@
       <li class="feature">
         <h3>Three ways to be guided</h3>
         <p>A <strong>cursor</strong> under the line — hand, dot or arrow, sized to taste, the dot
-          leaving a short trail behind it. A <strong>highlight</strong> over each word, or groups
-          of up to four. An <strong>outline</strong> around the word and nothing else.</p>
+          leaving a short trail behind it. A <strong>highlight</strong> over the words, or an
+          <strong>outline</strong> around them, one to four words at a time.</p>
       </li>
       <li class="feature">
         <h3>It glides, it doesn't blink</h3>
@@ -260,13 +264,18 @@
       </li>
       <li class="feature">
         <h3>It picks its own colour</h3>
-        <p>It reads the actual background behind the text and goes dark green on a light article,
-          pale green on a dark one. Or pick green, blue, purple, red, orange or black yourself.</p>
+        <p>The cursor and outline go dark green on a light article, pale green on a dark one, or
+          green, blue, purple, red, orange or black if you choose. Highlights come in yellow, green,
+          blue, pink, orange or purple. <strong>Dark page</strong> shows a light article or PDF in
+          dark colours; photos and videos keep theirs, and closing WordGlide puts the page
+          back.</p>
       </li>
       <li class="feature">
-        <h3>You choose the passage</h3>
-        <p>Start at the top, or click any word. Set an end word. Select text before you activate
-          and that becomes the passage. If it grabs the wrong block, point at the right one.</p>
+        <h3>Press Space to read</h3>
+        <p>Open it and it selects the page's text, draws a line to the first word and waits for
+          Space. <strong>Set start</strong> picks another word, <strong>Set end</strong> the last.
+          Select text before you open it and that becomes the passage. If it grabs the wrong block,
+          point at the right one.</p>
       </li>
       <li class="feature">
         <h3>Pauses that sound like reading</h3>
@@ -286,7 +295,8 @@
       <li class="feature">
         <h3>Reads real pages</h3>
         <p>Ordinary articles and rendered GitHub READMEs: headings, lists, quotes, links and
-          inline code. Navigation, fenced code blocks and tables are stepped over.</p>
+          inline code, even on pages laid out with plain divs or tables. Navigation, fenced code blocks
+          and tables within the text are stepped over.</p>
       </li>
     </ul>
   </section>
@@ -320,7 +330,7 @@
         <tr>
           <th scope="row">The page</th>
           <td data-label="RSVP Reader">Extracted — nav, ads and images stripped</td>
-          <td data-label="WordGlide">Untouched — everything stays</td>
+          <td data-label="WordGlide">Left in place — everything stays</td>
         </tr>
         <tr>
           <th scope="row">Speed</th>
@@ -370,13 +380,14 @@
         <li>Open <code>chrome://extensions</code> — or <code>brave://extensions</code>.</li>
         <li>Turn on <strong>Developer mode</strong>.</li>
         <li>Click <strong>Load unpacked</strong> and pick the <code>dist</code> folder.</li>
-        <li>Pin it, open an article, click it.</li>
+        <li>Pin it, open an article, click it, then press <strong>Space</strong>.</li>
       </ol>
     </div>
 
-    <p class="install__note">The first time you open it, it offers a walkthrough that runs on the
-      page you are actually on rather than a mock-up. It waits for you to pick a word, change the
-      speed and press space — and the speed you set during it is a real setting, not a rehearsal.</p>
+    <p class="install__note">Press <strong>?</strong> in the controls for a walkthrough that runs
+      on the page you are actually on rather than a mock-up. It waits for you to pick a word, change
+      the speed and press space — and the speed you set during it is a real setting, not a
+      rehearsal.</p>
   </section>
 
   <!-- ══ PRIVACY ═════════════════════════════════════════════════════════ -->
@@ -386,11 +397,10 @@
       account, no reading history, no analytics. Article text is never sent anywhere, because
       there is nowhere for it to be sent.</p>
     <p>It asks for exactly three things — temporary access to the current tab, permission to inject
-      its script, and local storage for your settings: <code>activeTab</code>,
-      <code>scripting</code>, <code>storage</code>. No standing access to any site. It
-      makes outbound requests in two cases only: fetching a PDF again from its own address when
-      you open WordGlide on it, and opening the example article in the walkthrough, if you click
-      that button.</p>
+      its script, and local storage for your settings and a count of uses: <code>activeTab</code>,
+      <code>scripting</code>, <code>storage</code>. No standing access to any site. Its only
+      requests are for a PDF you open it on, fetched again from the PDF's own address, and for
+      pages you ask for with a button, such as the example article in the walkthrough.</p>
   </section>
 
   <section class="limits" aria-labelledby="limitsHeading">
@@ -420,7 +430,7 @@
         <p class="sitefoot__kicker">There is a second one</p>
         <a class="sitefoot__cross" href="/">RSVP Reader</a>
         <p class="sitefoot__line">For when you would have hit reader mode anyway: paste a link and
-          read the article a few words at a time, at a point that never moves.</p>
+          read the article a few words at a time, past one letter that never moves.</p>
       </div>
     </div>
 

@@ -22,7 +22,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const html = fs.readFileSync(path.join(root, 'public/wordglide.html'), 'utf8');
-const css = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
+const css = ['style.css', 'reader.css']
+  .map((f) => fs.readFileSync(path.join(root, 'public', f), 'utf8')).join('\n');
 const dom = parseHTML(html);
 
 const store = new Map();

@@ -173,8 +173,13 @@ function buildChunks(blocks, target, charBudget) {
     let bufStart = 0;
     let buf = [];
     let width = 0;
+    let sentenceDone = false;
     const flush = (endsParaFlag) => {
       if (!buf.length) return;
+      // One index per sentence, not per paragraph: "back one sentence" and the
+      // paused line both read it.
+      if (sentenceDone) sentIndex++;
+      sentenceDone = endsSentence(buf[buf.length - 1]);
       const text = buf.join(' ');
       chunks.push({
         type: 'text',
@@ -324,28 +329,19 @@ function firstSentenceOf(text) {
   return out.join(' ');
 }
 
-/* ORP: PLAN §1.3 — pivot chosen from the chunk's character midpoint, then
-   v1's ladder inside the chosen word. */
+/* The letter that sits on the anchor: the one nearest the middle of the group,
+   leaning left on a tie. It used to be the classic single-word recognition
+   point, which for a group of words is early in some middle word, so a group
+   hung off to one side of a column that is itself in the centre now. */
 function pivotFor(text) {
   if (!text) return { pre: '', pivot: '', post: '' };
-  const mid = Math.floor(text.length / 2);
-  let chosenStart = 0;
-  let chosenEnd = text.length;
-  const re = /\S+/g;
-  let m;
-  let best = null;
-  while ((m = re.exec(text))) {
-    const s = m.index, e = m.index + m[0].length;
-    if (!best) best = [s, e];
-    if (s <= mid && mid < e) { best = [s, e]; break; }
-    if (s > mid) { if (!(best[0] <= mid && mid < best[1])) best = [s, e]; break; }
-    best = [s, e];
+  const mid = (text.length - 1) / 2;
+  let p = Math.floor(mid);
+  for (let d = 0; d <= text.length; d++) {
+    const at = [Math.floor(mid) - d, Math.ceil(mid) + d].find((k) => /[\p{L}\p{N}]/u.test(text[k] || ''));
+    if (at !== undefined) { p = at; break; }
   }
-  if (best) { chosenStart = best[0]; chosenEnd = best[1]; }
-  const word = text.slice(chosenStart, chosenEnd);
-  const len = word.length;
-  const off = len <= 1 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : 3;
-  const p = chosenStart + Math.min(off, len - 1);
+  while (p < text.length - 1 && /\s/.test(text[p])) p++;
   return { pre: text.slice(0, p), pivot: text.slice(p, p + 1), post: text.slice(p + 1) };
 }
 

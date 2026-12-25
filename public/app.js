@@ -1,5 +1,5 @@
 /* =========================================================================
-   RSVP Reader v2 — application logic.
+   RSVP Reader — application logic.
 
    Native ES modules, no bundler and no build step. index.html loads
    public/js/main.js, which imports this file, which imports the DOM-free
@@ -27,6 +27,11 @@ import {
   normaliseBlocks, isHeading, isCard,
   buildChunks, longestWordLen, pivotFor,
 } from './js/tokenize.js';
+import { Line } from './js/line.js';
+import { Heap } from './js/heap.js';
+import { mountField, readColours } from './js/field.js';
+import { readFile, unwrap, ACCEPT } from './js/files.js';
+import { putDoc, getDoc, dropDoc, pruneDocs } from './js/store.js';
 
 /* ── 0. utilities ─────────────────────────────────────────────────────── */
 
@@ -45,6 +50,19 @@ const MICRO_BREAK_AFTER_MS = 90000;
 const REWIND_PAUSE_MS = 3000;
 const REWIND_LONG_PAUSE_MS = 60000;
 
+/* Ease in: open at this share of the set speed and climb to it over EASE_MS. */
+const EASE_FROM = 0.6;
+const EASE_MS = 30000;
+/* The speed test: from TRIAL_START, one WPM_STEP faster every TRIAL_EVERY_MS,
+   then settle at this share of wherever the reader stopped. */
+const TRIAL_START = 200;
+const TRIAL_EVERY_MS = 4000;
+const TRIAL_KEEP = 0.85;
+/* Beyond this the text view renders the document a part at a time: a novel is
+   fifty thousand spans, and laying those out freezes the page. */
+const TEXT_PART_WORDS = 12000;
+const SIZES = [0.7, 0.85, 1, 1.2, 1.45, 1.75];
+
 const reducedMotion =
   window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -57,8 +75,11 @@ function fmtClock(ms) {
 function fmtMinsLeft(ms) {
   if (!isFinite(ms) || ms <= 0) return 'done';
   const m = Math.round(ms / 60000);
-  return m < 1 ? '<1 min left' : `~${m} min left`;
+  if (m < 1) return 'under a minute left';
+  return m < 90 ? `about ${m} min left` : `about ${Math.round(m / 60)} hours left`;
 }
+
+const countWords = (text) => (text.match(/\S+/g) || []).length;
 
 /* Cheap, stable, non-cryptographic hash — used only to key pasted text. */
 function hashText(str) {
@@ -94,6 +115,7 @@ function normaliseUrl(value) {
 const PREFS_KEY = 'rsvp:prefs';
 const LIB_KEY = 'rsvp:lib';
 const SEEN_KEY = 'rsvp:seen';
+const MARKS_KEY = 'rsvp:marks';
 
 function readJSON(key, fallback) {
   try {
@@ -115,11 +137,14 @@ function writeJSON(key, value) {
 }
 
 const prefs = Object.assign(
-  { wpm: DEFAULT_WPM, chunk: DEFAULT_CHUNK, theme: '' },
+  { wpm: DEFAULT_WPM, chunk: DEFAULT_CHUNK, theme: '', mode: reducedMotion ? 'flash' : 'stream', size: 1, ease: false },
   readJSON(PREFS_KEY, {})
 );
 prefs.wpm = clamp(Math.round(prefs.wpm / WPM_STEP) * WPM_STEP, WPM_MIN, WPM_MAX);
 prefs.chunk = clamp(Math.round(prefs.chunk), CHUNK_MIN, CHUNK_MAX);
+
+if (!SIZES.includes(prefs.size)) prefs.size = 1;
+if (prefs.mode !== 'flash') prefs.mode = 'stream';
 
 const savePrefs = () => writeJSON(PREFS_KEY, prefs);
 
@@ -158,6 +183,10 @@ function forgetPosition(id) {
   const lib = readLibrary();
   delete lib[id];
   writeJSON(LIB_KEY, lib);
+  dropDoc(id);
+  const marks = readJSON(MARKS_KEY, {});
+  delete marks[id];
+  writeJSON(MARKS_KEY, marks);
 }
 
 function getPosition(id) {
@@ -198,21 +227,24 @@ async function extract(url, signal) {
 const el = {};
 [
   'themeToggle',
-  'idleView', 'demoFlash',
+  'idleView', 'demoFlash', 'wpmRange', 'fileBtn', 'fileInput', 'libraryPanel', 'shelfList', 'trialBtn',
+  'stream', 'modeFlash', 'modeStream', 'saveLineBtn', 'contentsBtn', 'sizeDown', 'sizeValue', 'sizeUp',
+  'easeBtn', 'notice', 'contents', 'tocList', 'tocSavedPanel', 'tocSaved', 'tocCopyBtn', 'help',
+  'finSavedPanel', 'finSaved', 'copySavedBtn', 'textEarlier', 'textLater',
   'sourceForm', 'sourceInput', 'loadBtn', 'loadBtnLabel', 'cancelBtn', 'errorMsg',
   'idleReadout',
   'libraryList', 'libraryEmpty', 'libraryRowTpl', 'bookmarklet',
   'readerView', 'stage', 'gate', 'flash', 'paraDot',
   'staticHeading', 'card', 'cardLabel', 'cardNote',
   'docTitle', 'docMeta', 'readAsTextBtn', 'libraryBtn', 'sentenceLine',
-  'restartBtn', 'newBtn', 'backBtn', 'playBtn', 'playGlyph', 'fwdBtn',
+  'restartBtn', 'backBtn', 'playBtn', 'playGlyph', 'fwdBtn',
   'wpmDown', 'wpmValue', 'wpmUp', 'chunkDown', 'chunkValue', 'chunkUp',
   'keyHint', 'sectionLabel', 'timeLeft',
   'progress', 'progressTrack', 'segmentTpl',
   'peek', 'peekProse', 'textView', 'textViewTitle', 'textViewBody', 'textViewClose',
   'textPlayBtn', 'textPlayGlyph', 'textFollowLabel', 'textPos',
   'textWpmDown', 'textWpmValue', 'textWpmUp',
-  'finishedView', 'finTitle', 'finElapsed', 'finWpm', 'finWords', 'finRecap',
+  'finishedView', 'finHeap', 'finTitle', 'finElapsed', 'finWpm', 'finWords', 'finRecap',
   'finSkippedPanel', 'finSkipped', 'readAgainBtn', 'finLibraryBtn',
   'srStatus',
 ].forEach((id) => { el[id] = $(id); });
@@ -242,7 +274,33 @@ function paintFlash(parts, text) {
   parts.post.textContent = post;
 }
 
+/* The Stream view: the same chunks, drawn in place on one line of the whole
+   article. It takes words by index, so a chunk's startWord is all it needs. */
+const streamLine = el.stream ? new Line(el.stream, { still: !!reducedMotion }) : null;
+const streaming = () => prefs.mode === 'stream';
+
+function paintStream(c) {
+  const ms = rs.state === 'reading' ? Math.min(140, durationOf(rs.index) * 0.35) : 180;
+  streamLine.moveTo(c.startWord, c.endWord, pivotFor(c.text).pre.length, ms);
+}
+
+function sizeStream() {
+  const size = parseFloat(getComputedStyle(el.gate).fontSize) || 48;
+  streamLine.resize(Math.round(size));
+}
+
+function loadStream() {
+  streamLine.setWords(doc.chunks.flatMap((c) => c.words));
+  sizeStream();
+}
+
 function showOnly(which) {
+  const stream = streaming() && (which === 'flash' || which === 'dot');
+  const arriving = stream && el.stream.hidden;
+  el.stream.hidden = !stream;
+  if (arriving) sizeStream();      // a hidden canvas has no size to measure
+  el.gate.classList.toggle('gate--stream', stream);
+  if (stream) which = 'stream';
   el.flash.hidden = which !== 'flash';
   el.paraDot.hidden = which !== 'dot';
   el.staticHeading.hidden = which !== 'heading';
@@ -260,11 +318,12 @@ function renderChunk(i) {
     el.cardNote.textContent = 'Press ↓ to read it';
     showOnly('card');
   } else if (c.type === 'break') {
-    showOnly('dot');
+    showOnly('dot');           // in Stream the line simply rests for the beat
   } else {
     el.flash.classList.toggle('flash--quote', c.blockType === 'quote');
-    paintFlash(flashParts, (c.listLead ? '· ' : '') + c.text);
     showOnly('flash');
+    if (streaming()) paintStream(c);
+    paintFlash(flashParts, (c.listLead ? '• ' : '') + c.text);
   }
   renderPosition(i);
 }
@@ -272,12 +331,13 @@ function renderChunk(i) {
 function currentSentenceText(i) {
   const c = doc.chunks[i];
   if (!c) return '';
-  const out = [];
-  for (let k = 0; k < doc.chunks.length; k++) {
-    const x = doc.chunks[k];
-    if (x.sent === c.sent && x.words.length) out.push(x.text);
-  }
-  return out.join(' ');
+  // Outwards from here. Scanning the whole document on every flash is what
+  // made a novel stutter.
+  let a = i, b = i;
+  const same = (k) => doc.chunks[k] && doc.chunks[k].sent === c.sent && doc.chunks[k].words.length;
+  while (same(a - 1)) a--;
+  while (same(b + 1)) b++;
+  return doc.chunks.slice(a, b + 1).map((x) => x.text).join(' ');
 }
 
 function renderPosition(i) {
@@ -285,8 +345,11 @@ function renderPosition(i) {
   if (!c) return;
   const section = doc.sections[c.section] || doc.sections[0];
   el.sectionLabel.textContent = section
-    ? `§${(c.section + 1)} of ${doc.sections.length} · ${section.title}`
+    ? (doc.sections.length > 1 ? `${c.section + 1} of ${doc.sections.length}: ` : '') + section.title
     : '';
+  const saved = isSaved(i);
+  el.saveLineBtn.textContent = saved ? 'Line saved' : 'Save line';
+  el.saveLineBtn.setAttribute('aria-pressed', String(saved));
   el.timeLeft.textContent = fmtMinsLeft(remainingMs(i));
   el.sentenceLine.textContent = currentSentenceText(i);
   renderProgress(i);
@@ -341,10 +404,22 @@ function renderControls() {
   // The same two settings, on the idle screen, where they decide how the next
   // document opens. They persist between sessions and were otherwise invisible
   // until you were already reading at a speed you did not choose today.
-  if (el.idleReadout) {
-    el.idleReadout.textContent =
-      `${prefs.wpm} wpm · ${prefs.chunk} ${prefs.chunk === 1 ? 'word' : 'words'} per flash`;
-  }
+  el.idleReadout.textContent = `${prefs.wpm} wpm`;
+  el.wpmRange.value = String(prefs.wpm);
+  el.wpmRange.style.setProperty('--at', ((prefs.wpm - WPM_MIN) / (WPM_MAX - WPM_MIN) * 100).toFixed(1) + '%');
+
+  el.sizeValue.textContent = Math.round(prefs.size * 100) + '% ';
+  const u3 = document.createElement('span');
+  u3.className = 'stepper__unit';
+  u3.textContent = 'size';
+  el.sizeValue.appendChild(u3);
+  el.sizeDown.disabled = prefs.size === SIZES[0];
+  el.sizeUp.disabled = prefs.size === SIZES[SIZES.length - 1];
+  document.documentElement.style.setProperty('--flash-scale', String(prefs.size));
+
+  el.modeFlash.setAttribute('aria-pressed', String(!streaming()));
+  el.modeStream.setAttribute('aria-pressed', String(streaming()));
+  el.easeBtn.setAttribute('aria-pressed', String(!!prefs.ease));
 
   el.wpmDown.disabled = prefs.wpm <= WPM_MIN;
   el.wpmUp.disabled = prefs.wpm >= WPM_MAX;
@@ -371,6 +446,8 @@ const rs = {
   lastBreath: 0,
   skipped: [],
   charBudget: 40,
+  easeAt: 0,          // when the current ease-in began, 0 for none
+  trial: null,        // { nextAt, before } while the speed test runs
 };
 
 function windDown(i) {
@@ -413,6 +490,14 @@ function remainingMs(i) {
   return doc.suffix[clamp(i, 0, doc.chunks.length)] || 0;
 }
 
+/* How much longer than usual a chunk shows while easing in. */
+function easeFactor(now) {
+  if (!prefs.ease || !rs.easeAt || rs.trial) return 1;
+  const t = (now - rs.easeAt) / EASE_MS;
+  if (t >= 1) { rs.easeAt = 0; return 1; }
+  return 1 / (EASE_FROM + (1 - EASE_FROM) * Math.max(0, t));
+}
+
 function engineStop() {
   if (rs.raf) cancelAnimationFrame(rs.raf);
   rs.raf = 0;
@@ -420,7 +505,7 @@ function engineStop() {
 
 function engineStart() {
   engineStop();
-  rs.deadline = performance.now() + durationOf(rs.index);
+  rs.deadline = performance.now() + durationOf(rs.index) * easeFactor(performance.now());
   rs.playStart = performance.now();
   rs.lastBreath = performance.now();
   rs.raf = requestAnimationFrame(loop);
@@ -441,7 +526,8 @@ function loop(now) {
     rs.index = next;
     renderChunk(rs.index);
 
-    let d = durationOf(rs.index);
+    if (rs.trial && now >= rs.trial.nextAt) climbTrial(now);
+    let d = durationOf(rs.index) * easeFactor(now);
     // Micro-break (§3.6): silent extra breath at a paragraph boundary.
     if (doc.chunks[rs.index].type === 'break' && now - rs.lastBreath > MICRO_BREAK_AFTER_MS) {
       d += MICRO_BREAK_MS;
@@ -450,6 +536,8 @@ function loop(now) {
     rs.deadline = rs.deadline + d;
     if (rs.deadline < now) rs.deadline = now + d;
     autosave();
+    // finishing the test from inside the loop leaves nothing to schedule
+    if (rs.state !== 'reading') return;
   }
   rs.raf = requestAnimationFrame(loop);
 }
@@ -472,6 +560,7 @@ function announce(msg) { el.srStatus.textContent = msg; }
 function setState(next) {
   rs.state = next;
   document.body.dataset.state = next;
+  if (field) field.setOpen(next === 'idle' || next === 'loading');
   el.idleView.hidden = !(next === 'idle' || next === 'loading');
   el.readerView.hidden = !(next === 'reading' || next === 'paused' || next === 'peek');
   el.finishedView.hidden = next !== 'finished';
@@ -510,6 +599,7 @@ function showChrome(hold) {
 function play() {
   if (!doc.chunks.length) return;
   // Rewind-on-resume (§3.2) — never a silent restart (C1).
+  if (prefs.ease && (!rs.pausedAt || Date.now() - rs.pausedAt > REWIND_LONG_PAUSE_MS)) rs.easeAt = performance.now();
   if (rs.pausedAt) {
     const gap = Date.now() - rs.pausedAt;
     if (gap > REWIND_LONG_PAUSE_MS) rs.index = sentenceStart(rs.index);
@@ -531,6 +621,7 @@ function pause() {
   renderChunk(rs.index);
   autosave(true);
   announce('Paused.');
+  if (rs.trial) endTrial();
 }
 
 function toggle() {
@@ -540,6 +631,7 @@ function toggle() {
 
 function finish() {
   engineStop();
+  if (rs.trial) { setState('paused'); endTrial(); return; }
   rs.pausedAt = 0;
   setState('finished');
   renderFinished();
@@ -558,6 +650,7 @@ function restartRead() {
   rs.elapsed = 0;
   rs.pausedAt = 0;
   rs.lastBreath = performance.now();
+  rs.easeAt = 0;
   seekToChunk(0);
   play();
 }
@@ -686,12 +779,50 @@ const tv = {
   playing: false,
   timer: null,
   index: 0,
+  part: null,        // { from, to } block range rendered, see TEXT_PART_WORDS
   markerTop: null,   // last line the marker was on, to decide slide vs jump
 };
 
 let textMarker = null;
 
-function renderTextView() {
+/* The blocks to render around a chunk: all of them, or the TEXT_PART_WORDS or
+   so starting from its section (or from the paragraph, in a section that is
+   itself longer than a part). */
+function partFrom(block) {
+  let to = block, words = 0;
+  while (to < doc.blocks.length && words < TEXT_PART_WORDS) words += countWords(doc.blocks[to++].text);
+  return { from: block, to };
+}
+function partBefore(block) {
+  let from = block, words = 0;
+  while (from > 0 && words < TEXT_PART_WORDS) words += countWords(doc.blocks[--from].text);
+  return { from, to: block };
+}
+function partAround(i) {
+  if (doc.words <= TEXT_PART_WORDS * 1.5) return { from: 0, to: doc.blocks.length };
+  const c = doc.chunks[i];
+  const head = Math.max(0, doc.sections[c.section].blockIndex);
+  const part = partFrom(head);
+  return c.blockIndex < part.to ? part : partFrom(Math.max(0, c.blockIndex - 3));
+}
+function showPart(part, toEnd) {
+  const playing = tv.playing;
+  stopTextFollow();
+  tv.index = -1;
+  renderTextView(part);
+  const ids = [...textSpans.keys()];
+  const i = toEnd ? ids[ids.length - 1] : ids[0];
+  if (i !== undefined) {
+    paintTextHighlight(i, { scroll: false });
+    scrollSpanIntoView(textSpans.get(i), 'auto');
+  }
+  if (playing) startTextFollow();
+}
+
+function renderTextView(part) {
+  tv.part = part;
+  el.textEarlier.hidden = part.from === 0;
+  el.textLater.hidden = part.to >= doc.blocks.length;
   el.textViewTitle.textContent = doc.title || 'The document';
   el.textViewBody.textContent = '';
   textSpans.clear();
@@ -710,7 +841,8 @@ function renderTextView() {
     byBlock.get(c.blockIndex).push(i);
   });
 
-  doc.blocks.forEach((b, blockIndex) => {
+  doc.blocks.slice(part.from, part.to).forEach((b, n) => {
+    const blockIndex = part.from + n;
     let node;
     if (isHeading(b.type)) node = document.createElement(b.type === 'h1' ? 'h2' : b.type);
     else if (b.type === 'quote') node = document.createElement('blockquote');
@@ -844,7 +976,8 @@ function textTick() {
   tv.timer = setTimeout(() => {
     const next = nextFollowable(tv.index + 1);
     if (next === -1) {
-      stopTextFollow();
+      if (tv.part.to < doc.blocks.length) showPart(partFrom(tv.part.to));
+      else stopTextFollow();
       return;
     }
     /* Land fast, then rest. At 55% of the word's own time the marker was still
@@ -931,7 +1064,7 @@ function toggleTextFollow() {
 }
 
 function openTextView() {
-  renderTextView();
+  renderTextView(partAround(rs.index));
   if (rs.state === 'reading') pause();
   document.body.classList.add('text-mode');
   el.textView.hidden = false;
@@ -965,7 +1098,34 @@ function closeTextView() {
   el.readerView.inert = false;
 }
 
+/* Everything you just read lands in a pile above the summary: every word of a
+   short piece, an even sample of a long one. */
+const FIN_WORDS = 70;
+const finHeap = new Heap(el.finHeap, { still: !!reducedMotion });
+let finTimer = 0;
+
+function pourFinished() {
+  clearInterval(finTimer);
+  finHeap.clear();
+  finHeap.resize();
+  if (!finHeap.w) return;
+  const all = doc.chunks.flatMap((c) => c.words).filter((w) => w.length < 16);
+  const gap = Math.max(1, all.length / FIN_WORDS);
+  const words = [];
+  for (let k = 0; k < all.length && words.length < FIN_WORDS; k += gap) words.push(all[Math.floor(k)]);
+  finHeap.fit(words, finHeap.w * finHeap.h, 0.34, 11, 26);
+  const drop = (word, i) => finHeap.drop(word, finHeap.w * (0.25 + Math.random() * 0.5), -30 - (reducedMotion ? i * 20 : 0),
+    { read: true, angle: Math.random() - 0.5, va: (Math.random() - 0.5) * 6 });
+  if (reducedMotion) { words.forEach(drop); finHeap.settle(6); return; }
+  let i = 0;
+  finTimer = setInterval(() => {
+    if (i >= words.length || rs.state !== 'finished') { clearInterval(finTimer); return; }
+    drop(words[i], i); i++;
+  }, 28);
+}
+
 function renderFinished() {
+  pourFinished();
   el.finTitle.textContent = doc.title || 'Finished';
   el.finElapsed.textContent = fmtClock(rs.elapsed);
   const mins = rs.elapsed / 60000;
@@ -987,9 +1147,11 @@ function renderFinished() {
     el.finRecap.appendChild(wrap);
   });
 
+  renderSaved(el.finSavedPanel, el.finSaved);
+
   const skipped = rs.skipped.slice(0, 12);
   el.finSkippedPanel.hidden = skipped.length === 0;
-  el.finSkipped.textContent = skipped.join(' · ');
+  el.finSkipped.textContent = skipped.join(', ');
 
   el.readAgainBtn.textContent = `Read again at ${clamp(prefs.wpm + 50, WPM_MIN, WPM_MAX)} wpm`;
 }
@@ -998,13 +1160,15 @@ function renderLibrary() {
   const rows = libraryRows().filter((r) => !r.doneAt && r.word > 0);
   el.libraryList.textContent = '';
   el.libraryEmpty.hidden = rows.length > 0;
+  el.libraryPanel.classList.toggle('is-empty', !rows.length);
   rows.forEach((r) => {
     const node = el.libraryRowTpl.content.firstElementChild.cloneNode(true);
     node.querySelector('.lib-title').textContent = r.title || r.url || 'Untitled';
     const pct = r.words ? Math.round((r.word / r.words) * 100) : 0;
-    const left = r.words ? Math.round(((r.words - r.word) / prefs.wpm)) : 0;
+    const left = fmtMinsLeft(((r.words - r.word) / prefs.wpm) * 60000);
     node.querySelector('.lib-meta').textContent =
-      `${r.sectionTitle ? '§' + r.sectionTitle + ' · ' : ''}${pct}% · ~${Math.max(1, left)} min left`;
+      r.sectionTitle && r.sectionTitle !== 'Opening' ? `${r.sectionTitle}, ${left}` : left[0].toUpperCase() + left.slice(1);
+    node.style.setProperty('--read', pct + '%');
     node.querySelector('.lib-open').addEventListener('click', () => openFromLibrary(r));
     node.querySelector('.lib-forget').addEventListener('click', () => {
       forgetPosition(r.id);
@@ -1014,13 +1178,159 @@ function renderLibrary() {
   });
 }
 
-function openFromLibrary(row) {
+async function openFromLibrary(row) {
+  setError('');
+  const kept = await getDoc(row.id);
+  if (kept) { openPayload(kept.payload, row.word); return; }
   if (row.url) {
     el.sourceInput.value = row.url;
     loadFromInput(row.word);
   } else {
-    setError('That one was pasted text — paste it again to carry on.');
+    setError('This browser no longer has that text. Open the file or paste it again to carry on.');
   }
+}
+
+/* ── saved lines ──────────────────────────────────────────────────────── */
+
+const savedHere = () => (doc.id && readJSON(MARKS_KEY, {})[doc.id]) || [];
+/* Looked at on every flash, so the document's marks are held rather than
+   parsed back out of storage each time. */
+let marks = [];
+const findMark = (text) => marks.findIndex((m) => m.text === text);
+const isSaved = (i) => marks.length > 0 && findMark(currentSentenceText(i)) !== -1;
+
+function toggleSaved() {
+  const c = doc.chunks[rs.index];
+  const text = c && currentSentenceText(rs.index);
+  if (!text) return;
+  const k = findMark(text);
+  if (k !== -1) marks.splice(k, 1);
+  else marks.push({ word: c.startWord, text });
+  marks.sort((a, b) => a.word - b.word);
+  if (doc.id) {
+    const all = readJSON(MARKS_KEY, {});
+    if (marks.length) all[doc.id] = marks; else delete all[doc.id];
+    writeJSON(MARKS_KEY, all);
+  }
+  notify(k !== -1 ? 'Line removed.' : 'Line saved.');
+  renderPosition(rs.index);
+}
+
+function renderSaved(panel, list) {
+  panel.hidden = !marks.length;
+  list.textContent = '';
+  marks.forEach((m) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = m.text;
+    b.addEventListener('click', () => jumpTo(m.word));
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+}
+
+async function copySaved(btn) {
+  const text = [`# ${doc.title || 'Saved lines'}`, doc.url, ...marks.map((m) => `> ${m.text}`)]
+    .filter(Boolean).join('\n\n') + '\n';
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch { ok = false; }
+  btn.textContent = ok ? 'Copied' : 'Copying was blocked';
+  setTimeout(() => { btn.textContent = 'Copy all'; }, 2000);
+}
+
+/* ── contents ─────────────────────────────────────────────────────────── */
+
+const sheetOpen = () => !!document.querySelector('dialog[open]');
+
+function openSheet(dlg) {
+  if (sheetOpen()) return;
+  if (rs.state === 'reading') pause();
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+function closeSheet(dlg) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+
+function jumpTo(word) {
+  closeSheet(el.contents);
+  rs.pausedAt = 0;          // an intentional jump: no rewind on the next play
+  setState('paused');
+  seekToChunk(chunkAtWord(word));
+}
+
+function openContents() {
+  if (!doc.chunks.length) return;
+  const c = doc.chunks[rs.index];
+  el.tocList.textContent = '';
+  doc.sections.forEach((s, k) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    const span = Math.max(1, s.endWord - s.startWord);
+    b.style.setProperty('--read', (clamp((c.startWord - s.startWord) / span, 0, 1) * 100).toFixed(1) + '%');
+    if (k === c.section) b.setAttribute('aria-current', 'true');
+    const name = document.createElement('span');
+    name.textContent = s.title;
+    const mins = document.createElement('span');
+    mins.className = 'toc__mins';
+    mins.textContent = `${Math.max(1, Math.round(span / prefs.wpm))} min`;
+    b.append(name, mins);
+    b.addEventListener('click', () => jumpTo(s.startWord));
+    li.appendChild(b);
+    el.tocList.appendChild(li);
+  });
+  renderSaved(el.tocSavedPanel, el.tocSaved);
+  openSheet(el.contents);
+  const here = el.tocList.querySelector('[aria-current]');
+  if (here && here.scrollIntoView) here.scrollIntoView({ block: 'center' });
+}
+
+/* ── a line of feedback over the stage ────────────────────────────────── */
+
+let noticeTimer = 0;
+function notify(msg, ms = 1600) {
+  el.notice.textContent = msg;
+  el.notice.hidden = false;
+  announce(msg);
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { el.notice.hidden = true; }, ms);
+}
+
+/* ── the speed test ───────────────────────────────────────────────────── */
+
+async function startTrial() {
+  const payload = await fetchBook('alice');
+  if (!payload) return;
+  const before = prefs.wpm;
+  openPayload({ ...payload, title: 'Speed test', docId: null }, 0);
+  prefs.wpm = TRIAL_START;
+  rs.trial = { before, nextAt: performance.now() + TRIAL_EVERY_MS };
+  renderControls();
+  recomputeDurations();
+  play();
+  notify('Press space when you stop following it.', 5000);
+}
+
+function climbTrial(now) {
+  if (prefs.wpm >= WPM_MAX) { finish(); return; }
+  rs.trial.nextAt = now + TRIAL_EVERY_MS;
+  prefs.wpm += WPM_STEP;
+  renderControls();
+  recomputeDurations();
+}
+
+function endTrial() {
+  const reached = prefs.wpm;
+  rs.trial = null;
+  setWpm(Math.max(TRIAL_START, Math.floor(reached * TRIAL_KEEP / WPM_STEP) * WPM_STEP));
+  notify(`You followed it up to ${reached} wpm. Your speed is now ${prefs.wpm}.`, 9000);
+}
+
+/* Left without an answer: put the speed back. */
+function dropTrial() {
+  if (!rs.trial) return;
+  prefs.wpm = rs.trial.before;
+  rs.trial = null;
+  renderControls();
 }
 
 /* ── loading a document ───────────────────────────────────────────────── */
@@ -1037,11 +1347,12 @@ function setLoading(on) {
   el.loadBtn.setAttribute('aria-busy', on ? 'true' : 'false');
   el.loadBtnLabel.textContent = on ? 'Loading…' : 'Read';
   el.cancelBtn.hidden = !on;
+  field.rush(on);
   setState(on ? 'loading' : rs.state === 'loading' ? 'idle' : rs.state);
 }
 
 function measureBudget() {
-  const stageW = el.gate.clientWidth || window.innerWidth;
+  const stageW = Math.min(1024, el.gate.clientWidth || window.innerWidth);
   const fs = parseFloat(getComputedStyle(el.gate).fontSize) || 32;
   rs.charBudget = Math.max(8, Math.floor((stageW * 0.92) / (fs * 0.52)));
   return rs.charBudget;
@@ -1071,14 +1382,17 @@ function buildDocument(payload, startWord) {
   rs.skipped = doc.chunks.filter((c) => c.type === 'card').map((c) => c.label);
   rs.elapsed = 0;
   rs.pausedAt = 0;
-  rs.peekReturn = -1;
+  rs.trial = null;
+  rs.easeAt = 0;
+  marks = savedHere();
+  loadStream();
 
   el.docTitle.textContent = doc.title || doc.url || 'Pasted text';
   const bits = [];
   if (doc.byline) bits.push(doc.byline);
   if (doc.siteName) bits.push(doc.siteName);
   bits.push(doc.words.toLocaleString() + ' words');
-  el.docMeta.textContent = bits.join(' · ');
+  el.docMeta.textContent = bits.join(', ');
 
   buildProgress();
 
@@ -1087,7 +1401,6 @@ function buildDocument(payload, startWord) {
 
   document.body.classList.remove('first-run');
   try { window.localStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ }
-  stopDemo();
 
   renderChunk(rs.index);
   renderControls();
@@ -1100,6 +1413,63 @@ function hasReadBefore() {
   try { return window.localStorage.getItem(SEEN_KEY) === '1'; } catch { return false; }
 }
 
+/* Every way in ends here: build it, and keep a copy so "Continue reading"
+   works without the file and without fetching the link again. */
+function openPayload(payload, startWord) {
+  buildDocument(payload, startWord);
+  if (!doc.words) {
+    setState('idle');
+    setError('There was no text to read in that.');
+    return;
+  }
+  if (!payload.url) clearAddress();
+  if (!payload.docId) return;
+  const { title = '', byline = '', siteName = '', url = '', docId } = payload;
+  autosave(true);
+  putDoc({ id: docId, payload: { title, byline, siteName, url, docId, blocks: doc.blocks } })
+    .then(() => pruneDocs(new Set(Object.keys(readLibrary()))));
+}
+
+function clearAddress() {
+  try { history.replaceState(null, '', '/'); } catch { /* ignore */ }
+}
+
+async function openFile(file) {
+  if (!file) return;
+  setError('');
+  announce('Opening the file.');
+  try {
+    const got = await readFile(file);
+    const sample = got.text || got.blocks.slice(0, 40).map((b) => b.text).join('\n');
+    openPayload({ ...got, url: '', docId: hashText(got.title + (got.blocks ? got.blocks.length : got.text.length) + sample) });
+  } catch (err) {
+    // A corrupt zip surfaces as a RangeError or TypeError with engine wording.
+    setError(err && err.constructor === Error ? err.message : 'That file is damaged and could not be opened.');
+  }
+}
+
+const BOOKS = {
+  alice: ['Down the Rabbit-Hole', 'Lewis Carroll'],
+  'moby-dick': ['Loomings', 'Herman Melville'],
+  pride: ['A truth universally acknowledged', 'Jane Austen'],
+  origin: ['On the Origin of Species, introduction', 'Charles Darwin'],
+};
+
+async function fetchBook(name) {
+  setError('');
+  try {
+    const res = await fetch(`/shelf/${name}.txt`);
+    if (!res.ok) throw new Error();
+    const text = await res.text();
+    // One paragraph a line, and said so: short dialogue must not be guessed into headings.
+    const blocks = text.split('\n').filter(Boolean).map((t) => ({ type: 'p', text: t }));
+    return { title: BOOKS[name][0], byline: BOOKS[name][1], blocks, url: '', docId: 'shelf:' + name };
+  } catch {
+    setError('Could not load that. Check your connection and try again.');
+    return null;
+  }
+}
+
 async function loadFromInput(startWord) {
   const value = el.sourceInput.value.trim();
   setError('');
@@ -1107,9 +1477,9 @@ async function loadFromInput(startWord) {
 
   if (!looksLikeUrl(value)) {
     // Prose. No network, no docId collision with URL loads.
-    buildDocument({
+    openPayload({
       title: value.split(/\s+/).slice(0, 8).join(' ') + '…',
-      text: value,
+      text: unwrap(value),
       docId: hashText(value),
       url: '',
     }, startWord);
@@ -1125,7 +1495,7 @@ async function loadFromInput(startWord) {
     const data = await extract(url, controller.signal);
     data.docId = canonicalUrl(data.url || url) || hashText(url);
     setLoading(false);
-    buildDocument(data, startWord);
+    openPayload(data, startWord);
     const params = new URLSearchParams();
     params.set('url', data.url || url);
     history.replaceState(null, '', '?' + params.toString());
@@ -1177,9 +1547,32 @@ function autosave(force) {
 
 function setWpm(next) {
   prefs.wpm = clamp(Math.round(next / WPM_STEP) * WPM_STEP, WPM_MIN, WPM_MAX);
-  savePrefs();
+  if (!rs.trial) savePrefs();
   renderControls();
   reschedule();
+}
+
+function setMode(mode) {
+  if (mode === prefs.mode) return;
+  prefs.mode = mode;
+  savePrefs();
+  renderControls();
+  if (doc.chunks.length) renderChunk(rs.index);
+}
+
+function setSize(dir) {
+  prefs.size = SIZES[clamp(SIZES.indexOf(prefs.size) + dir, 0, SIZES.length - 1)];
+  savePrefs();
+  renderControls();
+  sizeStream();
+  rechunk();
+}
+
+function setEase() {
+  prefs.ease = !prefs.ease;
+  rs.easeAt = prefs.ease && rs.state === 'reading' ? performance.now() : 0;
+  savePrefs();
+  renderControls();
 }
 
 function setChunkSize(next) {
@@ -1207,6 +1600,7 @@ function rechunk() {
   doc.words = built.words;
   recomputeDurations();
   buildProgress();
+  sizeStream();
   rs.index = chunkAtWord(word);
   renderChunk(rs.index);
   if (wasReading) {
@@ -1224,35 +1618,22 @@ function applyTheme() {
     ? prefs.theme === 'dark'
     : window.matchMedia('(prefers-color-scheme: dark)').matches;
   el.themeToggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  streamLine.recolour(readColours());
+  finHeap.recolour(readColours(el.finHeap));
+  if (field) field.recolour();
 }
 
-/* ── the idle demo (§3.7) ─────────────────────────────────────────────── */
+/* ── the front page's heap of words (js/field.js) ───────────────────────── */
 
-const DEMO = 'One column held still while the whole article moves past it.'
-  .split(/\s+/);
-let demoParts = null;
-let demoTimer = 0;
-let demoAt = 0;
+let field = null;
 
-function startDemo() {
-  // The gate is on screen either way; what is optional is whether it moves.
-  // Reduced motion holds the sample frame that ships in the markup — which is
-  // what DESIGN.md §6 specifies and what this never actually honoured.
-  if (!el.demoFlash || hasReadBefore() || reducedMotion) return;
-  demoParts = demoParts || pivotParts(el.demoFlash);
-  const step = () => {
-    const pair = DEMO.slice(demoAt, demoAt + 2).join(' ');
-    paintFlash(demoParts, pair || DEMO.slice(0, 2).join(' '));
-    demoAt += 2;
-    if (demoAt >= DEMO.length) demoAt = 0;
-    demoTimer = setTimeout(step, (60000 / 350) * 2 * (demoAt === 0 ? 4 : 1));
-  };
-  step();
-}
-
-function stopDemo() {
-  clearTimeout(demoTimer);
-  demoTimer = 0;
+function mountFront() {
+  const demo = pivotParts(el.demoFlash);
+  field = mountField({
+    still: !!reducedMotion,
+    wpm: () => prefs.wpm,
+    paintFlash: (text) => paintFlash(demo, text),
+  });
 }
 
 /* ── 9. input + boot ──────────────────────────────────────────────────── */
@@ -1264,6 +1645,9 @@ function goIdle() {
   else if (rs.state !== 'finished') autosave(true);
   engineStop();
   closeTextView();
+  dropTrial();
+  el.notice.hidden = true;
+  clearAddress();
   setState('idle');
   renderLibrary();
 }
@@ -1284,8 +1668,10 @@ function wire() {
     e.preventDefault();
     loadFromInput();
   });
-  el.sourceInput.addEventListener('focus', stopDemo, { once: true });
   el.sourceInput.addEventListener('input', () => {
+    // What you paste is heaped up above, before you press anything.
+    const v = el.sourceInput.value;
+    field.setText(!looksLikeUrl(v) && v.trim().split(/\s+/).length > 3 ? v : '');
     el.sourceInput.style.height = 'auto';
     el.sourceInput.style.height = Math.min(el.sourceInput.scrollHeight, window.innerHeight * 0.4) + 'px';
   });
@@ -1295,6 +1681,60 @@ function wire() {
       loadFromInput();
     }
   });
+  // The heap reads the speed at every beat, so it needs no telling.
+  el.wpmRange.addEventListener('input', () => setWpm(Number(el.wpmRange.value)));
+
+  el.fileInput.setAttribute('accept', ACCEPT);
+  el.fileBtn.addEventListener('click', () => el.fileInput.click());
+  el.fileInput.addEventListener('change', async () => {
+    await openFile(el.fileInput.files[0]);
+    el.fileInput.value = '';        // so choosing the same file again still fires
+  });
+  let over = 0;
+  const carriesFile = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragenter', (e) => {
+    if (carriesFile(e) && rs.state === 'idle') { over++; document.body.classList.add('dropping'); }
+  });
+  document.addEventListener('dragleave', () => {
+    over = Math.max(0, over - 1);
+    if (!over) document.body.classList.remove('dropping');
+  });
+  // Always prevented: the browser's default is to leave the page for the file.
+  document.addEventListener('dragover', (e) => { if (carriesFile(e)) e.preventDefault(); });
+  document.addEventListener('drop', (e) => {
+    over = 0;
+    document.body.classList.remove('dropping');
+    if (!carriesFile(e)) return;
+    e.preventDefault();
+    if (rs.state === 'idle') openFile(e.dataTransfer.files[0]);
+  });
+
+  el.shelfList.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('[data-book]');
+    const payload = b && await fetchBook(b.getAttribute('data-book'));
+    if (payload) { openPayload(payload); play(); }
+  });
+  el.trialBtn.addEventListener('click', startTrial);
+
+  el.modeFlash.addEventListener('click', () => setMode('flash'));
+  el.modeStream.addEventListener('click', () => setMode('stream'));
+  el.saveLineBtn.addEventListener('click', toggleSaved);
+  el.contentsBtn.addEventListener('click', openContents);
+  el.sizeDown.addEventListener('click', () => setSize(-1));
+  el.sizeUp.addEventListener('click', () => setSize(1));
+  el.easeBtn.addEventListener('click', setEase);
+  el.copySavedBtn.addEventListener('click', () => copySaved(el.copySavedBtn));
+  el.tocCopyBtn.addEventListener('click', () => copySaved(el.tocCopyBtn));
+  el.textEarlier.addEventListener('click', () => showPart(partBefore(tv.part.from), true));
+  el.textLater.addEventListener('click', () => showPart(partFrom(tv.part.to)));
+  [el.contents, el.help].forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) closeSheet(d); }));
+
+  const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+  if (scheme.addEventListener) scheme.addEventListener('change', applyTheme);
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('500 40px Flex').then(() => streamLine.refont()).catch(() => {});
+  }
+
   el.cancelBtn.addEventListener('click', () => {
     if (inflight) inflight.abort();
     setLoading(false);
@@ -1329,7 +1769,6 @@ function wire() {
     if (rs.state === 'reading') rs.playStart = performance.now();
     seekToChunk(0);
   });
-  el.newBtn.addEventListener('click', goIdle);
   el.libraryBtn.addEventListener('click', goIdle);
   el.readAsTextBtn.addEventListener('click', openTextView);
   el.textViewClose.addEventListener('click', () => { closeTextView(); el.stage.focus(); });
@@ -1403,7 +1842,11 @@ function wire() {
   let resizeTimer = 0;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { if (doc.chunks.length) rechunk(); }, 200);
+    resizeTimer = setTimeout(() => {
+      field.resize();
+      if (rs.state === 'finished') finHeap.resize();
+      if (doc.chunks.length && !el.readerView.hidden) rechunk();
+    }, 150);
   });
 }
 
@@ -1414,7 +1857,8 @@ const PROGRESS_KEYS = new Set([
 function onKey(e) {
   const t = e.target;
   const typing = t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT');
-  if (typing) return;
+  if (typing || sheetOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === '?') { e.preventDefault(); openSheet(el.help); return; }
 
   if (rs.state === 'reading') showChrome(true);
 
@@ -1465,14 +1909,24 @@ function onKey(e) {
     case ']':
       setChunkSize(prefs.chunk + 1);
       break;
+    case 's': case 'S':
+      toggleSaved();
+      break;
+    case 'm': case 'M':
+      setMode(streaming() ? 'flash' : 'stream');
+      break;
+    case 'c': case 'C':
+      openContents();
+      break;
     default:
       break;
   }
 }
 
 function boot() {
-  applyTheme();
   renderControls();
+  mountFront();
+  applyTheme();
   renderLibrary();
   wire();
 
@@ -1483,7 +1937,6 @@ function boot() {
   );
 
   if (hasReadBefore()) document.body.classList.remove('first-run');
-  else startDemo();
 
   const params = new URLSearchParams(location.search);
   const url = params.get('url');

@@ -13,7 +13,7 @@ blink once and the thread is gone, with no cheap way back.
 
 ## What it does
 
-**A fixed anchor.** The optimal-recognition-point letter is held at 38% of the gate width and
+**A fixed anchor.** The letter nearest the middle of each group is held at the centre of the gate and
 **does not move between flashes**. `.pre` and `.post` are absolutely positioned against the pivot
 glyph, so the pivot's box is a function of `--anchor` and the font metrics only. Two hairlines mark
 the column, at the same `left` as the flash, so they cannot disagree with it.
@@ -21,6 +21,19 @@ the column, at the same `left` as the flash, so they cannot disagree with it.
 **Peek — `↓`, or long-press.** Pause and see the current paragraph as ordinary prose with the words
 you are on highlighted in the anchor colour. Press again and you carry on from the same word. This
 is the reversibility the format normally lacks.
+
+**Stream, Flash or text.** Stream (the default) keeps the line attached to the fixed letter: read
+words trail off to the left in one colour, unread ones wait on the right in another. Flash shows only the current
+words. `m` switches. Under reduced motion Flash is the default and Stream jumps instead of sliding.
+
+**Files.** Open or drop an EPUB, text, Markdown or HTML file. It is parsed in the browser
+(`public/js/files.js`, no library) and never uploaded. PDFs are not supported.
+
+**Saved lines.** `s` keeps the current sentence. Saved lines are listed under Contents and on the
+finish screen, and copy out as Markdown.
+
+**Speed test.** Starts at 200 wpm and climbs 25 every four seconds until you stop it, then sets your
+speed to 85% of where you stopped. **Ease in** opens at 60% of your speed and reaches it over 30s.
 
 **Structure survives.** The extractor walks Readability's cleaned DOM instead of flattening it, so
 headings, list items, quotes and code blocks come through as typed blocks. Headings are displayed
@@ -33,6 +46,8 @@ each section, verbatim. No model, no network.
 
 **A library.** Everything you start shows up on the idle screen with the section you reached and how
 much is left. Position is per-canonical-URL, restored on reload, and survives a resize.
+The documents themselves are kept in IndexedDB (the 40 most recent), so a book or pasted text
+reopens without the file.
 
 ### Reading behaviour
 
@@ -55,6 +70,10 @@ much is left. Position is per-canonical-URL, restored on reload, and survives a 
 | `←` `→` | ∓ 1 sentence (`shift` for paragraphs) |
 | `↑` / `shift`+`↓` | wpm ± 25 |
 | `[` `]` | words per flash − / + |
+| `m` | Flash / Stream |
+| `s` | save the sentence |
+| `c` | contents and saved lines |
+| `?` | all keys |
 | `Esc` | back to the library |
 
 `?url=…` loads straight into the reader, and the bookmarklet on the idle screen sends you the page
@@ -99,8 +118,8 @@ obvious and then say which one you want:
 | Speed | 100–1000 wpm | 60–1000 wpm |
 | Best for | a long document you only want to read | a page you also need to *use* |
 
-Its page is a product page, not an essay: the live demo leads at full width, then the name, the
-sentence and the button; the detail is a grid of eight short features, and the Chrome Web Store
+Its page is a product page, not an essay: the name, the sentence and the button, with the live
+demo beside them; the detail is a grid of eight short features, and the Chrome Web Store
 button links to the published listing. Both copies of that button must agree; the test fails if
 only one of them is a real link.
 
@@ -110,13 +129,9 @@ same serif, same real words-per-minute clock, opposite motion — and it is driv
 extension's own numbers, read out of `wordglide/src/core.ts` and `src/guide.ts` rather than
 invented for the web page. If those ever drift, `public/js/wordglide.js` is the copy that is wrong.
 
-The site is themed in the extension's own colours, not in an approximation of them: `#386c46` is
-`core.ts`'s `palette.green`, `#b7f58b` is what `theme.ts` swaps the guide to the moment the surface
-under it goes dark, and `#edc961` is the fill `guide.ts` paints on the word being read. Green is the
-instrument and amber is where your eye is being sent — which is the argument the extension makes
-with a guide and a lit word, and the one the reader makes with a still pivot. `test/wordglide.mjs`
-fails if the product page ever paints the guide in `--signal`, because the reader's direction
-depends on amber meaning "the anchor, and nothing else".
+The site has its own palette (DESIGN.md §11). The extension's green appears only where the extension
+itself is being shown: `--glide` and `--glide-fill` are copies of the values in `core.ts`, `theme.ts`
+and `guide.ts`. `test/wordglide.mjs` fails if the guide is ever painted in `--signal`.
 
 The demonstration runs the extension's **dot** rather than its default hand, in `palette.red`, with
 the fading trail from `guide.ts` behind it — 12/32 of the cursor size, 30% opacity, 180ms, sixteen
@@ -152,12 +167,15 @@ same-origin font too.
 
     npm install
     npm run dev          # vercel dev, http://localhost:3000
-    npm test             # all three suites (smoke needs a connection)
+    npm run dev:local    # the same without a Vercel login, http://localhost:4174
+    npm test             # every suite (smoke needs a connection)
     npm run test:offline # tokenize + boot only
 
 - `test/tokenize.mjs` — chunker invariants over three fixture shapes × 4 targets × 5 width budgets:
   word sequence rejoins exactly, `startWord` is monotonic, no chunk exceeds its width budget or
   `CHUNK_MAX`, no chunk spans a sentence boundary.
+- `test/files.mjs` — EPUB, Markdown, HTML and hard-wrapped text into blocks, and the error copy.
+- `test/physics.mjs` — the rigid-body engine: blocks settle, stack, stay in the room and do not sink.
 - `test/boot.mjs` — loads the real `index.html` into a linkedom DOM and drives app.js through every
   state: load, play, pause, peek and back, seek, read-as-text, finish, read again, escape to idle.
 - `test/wordglide.mjs` — the product page and the nav on both pages, plus the three invariants the
