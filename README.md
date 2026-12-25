@@ -248,3 +248,8 @@ Rate limiting is a per-IP sliding window, 20 requests per minute, in the functio
 - `/rsvp-reading` and `/reading-time` are the two guide pages (`guide.css`, `js/guide.js`).
 - After a deploy that changes content: update `lastmod` in `sitemap.xml`, then `npm run indexnow`.
   Google does not take part in IndexNow; submit the sitemap in Search Console.
+
+## Licence
+
+The code is [MIT](LICENSE). The fonts in `public/fonts` are under the SIL Open Font License (see the
+`OFL-*.txt` files beside them). The texts in `public/shelf` are in the public domain in the US.
