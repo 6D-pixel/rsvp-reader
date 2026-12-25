@@ -44,10 +44,14 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "featureList": [
     "Reads the page in place, without extracting or re-typesetting it",
+    "Selects the page's text, draws a line to the first word and waits for Space",
     "Cursor, highlight or outline guide",
     "Hand, dot or arrow cursor, with adjustable size and stroke",
+    "Highlight or outline one to four words at a time",
+    "Six highlight colours",
+    "Dark page shows a light article or PDF in dark colours",
     "60 to 1000 words per minute, with longer beats at punctuation",
-    "Click any word to set where reading starts and ends",
+    "Set start and Set end choose the first and last word",
     "Guide colour adapts to the article's own background",
     "Smooth auto-scroll that pauses the moment you touch the page",
     "Works on ordinary articles and on rendered GitHub READMEs"
@@ -250,8 +254,8 @@
       <li class="feature">
         <h3>Three ways to be guided</h3>
         <p>A <strong>cursor</strong> under the line — hand, dot or arrow, sized to taste, the dot
-          leaving a short trail behind it. A <strong>highlight</strong> over each word, or groups
-          of up to four. An <strong>outline</strong> around the word and nothing else.</p>
+          leaving a short trail behind it. A <strong>highlight</strong> over the words, or an
+          <strong>outline</strong> around them, one to four words at a time.</p>
       </li>
       <li class="feature">
         <h3>It glides, it doesn't blink</h3>
@@ -260,13 +264,18 @@
       </li>
       <li class="feature">
         <h3>It picks its own colour</h3>
-        <p>It reads the actual background behind the text and goes dark green on a light article,
-          pale green on a dark one. Or pick green, blue, purple, red, orange or black yourself.</p>
+        <p>The cursor and outline go dark green on a light article, pale green on a dark one, or
+          green, blue, purple, red, orange or black if you choose. Highlights come in yellow, green,
+          blue, pink, orange or purple. <strong>Dark page</strong> shows a light article or PDF in
+          dark colours; photos and videos keep theirs, and closing WordGlide puts the page
+          back.</p>
       </li>
       <li class="feature">
-        <h3>You choose the passage</h3>
-        <p>Start at the top, or click any word. Set an end word. Select text before you activate
-          and that becomes the passage. If it grabs the wrong block, point at the right one.</p>
+        <h3>Press Space to read</h3>
+        <p>Open it and it selects the page's text, draws a line to the first word and waits for
+          Space. <strong>Set start</strong> picks another word, <strong>Set end</strong> the last.
+          Select text before you open it and that becomes the passage. If it grabs the wrong block,
+          point at the right one.</p>
       </li>
       <li class="feature">
         <h3>Pauses that sound like reading</h3>
@@ -286,7 +295,8 @@
       <li class="feature">
         <h3>Reads real pages</h3>
         <p>Ordinary articles and rendered GitHub READMEs: headings, lists, quotes, links and
-          inline code. Navigation, fenced code blocks and tables are stepped over.</p>
+          inline code, even on pages laid out with plain divs or tables. Navigation, fenced code blocks
+          and tables within the text are stepped over.</p>
       </li>
     </ul>
   </section>
@@ -320,7 +330,7 @@
         <tr>
           <th scope="row">The page</th>
           <td data-label="RSVP Reader">Extracted — nav, ads and images stripped</td>
-          <td data-label="WordGlide">Untouched — everything stays</td>
+          <td data-label="WordGlide">Left in place — everything stays</td>
         </tr>
         <tr>
           <th scope="row">Speed</th>
@@ -370,13 +380,14 @@
         <li>Open <code>chrome://extensions</code> — or <code>brave://extensions</code>.</li>
         <li>Turn on <strong>Developer mode</strong>.</li>
         <li>Click <strong>Load unpacked</strong> and pick the <code>dist</code> folder.</li>
-        <li>Pin it, open an article, click it.</li>
+        <li>Pin it, open an article, click it, then press <strong>Space</strong>.</li>
       </ol>
     </div>
 
-    <p class="install__note">The first time you open it, it offers a walkthrough that runs on the
-      page you are actually on rather than a mock-up. It waits for you to pick a word, change the
-      speed and press space — and the speed you set during it is a real setting, not a rehearsal.</p>
+    <p class="install__note">Press <strong>?</strong> in the controls for a walkthrough that runs
+      on the page you are actually on rather than a mock-up. It waits for you to pick a word, change
+      the speed and press space — and the speed you set during it is a real setting, not a
+      rehearsal.</p>
   </section>
 
   <!-- ══ PRIVACY ═════════════════════════════════════════════════════════ -->
@@ -386,11 +397,10 @@
       account, no reading history, no analytics. Article text is never sent anywhere, because
       there is nowhere for it to be sent.</p>
     <p>It asks for exactly three things — temporary access to the current tab, permission to inject
-      its script, and local storage for your settings: <code>activeTab</code>,
-      <code>scripting</code>, <code>storage</code>. No standing access to any site. It
-      makes outbound requests in two cases only: fetching a PDF again from its own address when
-      you open WordGlide on it, and opening the example article in the walkthrough, if you click
-      that button.</p>
+      its script, and local storage for your settings and a count of uses: <code>activeTab</code>,
+      <code>scripting</code>, <code>storage</code>. No standing access to any site. Its only
+      requests are for a PDF you open it on, fetched again from the PDF's own address, and for
+      pages you ask for with a button, such as the example article in the walkthrough.</p>
   </section>
 
   <section class="limits" aria-labelledby="limitsHeading">
