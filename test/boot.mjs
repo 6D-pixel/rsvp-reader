@@ -132,6 +132,29 @@ $('progress').dispatchEvent(Object.assign(new dom.window.Event('click', { bubble
 check('keyboard click on the rail does not seek to zero',
   $('progress').getAttribute('aria-valuenow') === beforeEnter, `${beforeEnter} -> ${$('progress').getAttribute('aria-valuenow')}`);
 
+// ── views, saved lines, contents, size ──────────────────────────────────
+key('m');
+check('m switches the view', $('modeFlash').getAttribute('aria-pressed') === 'true');
+key('m');
+check('and back', $('modeStream').getAttribute('aria-pressed') === 'true');
+key('s');
+check('s saves the sentence', JSON.stringify([...store]).includes('rsvp:marks') && $('saveLineBtn').textContent === 'Line saved');
+key('c');
+check('contents lists sections and saved lines',
+  $('tocList').children.length > 0 && $('tocSaved').children.length === 1 && $('contents').hasAttribute('open'));
+key(' ');
+check('keys do not reach the reader behind a sheet', state() === 'paused', state());
+$('tocSaved').querySelector('button').dispatchEvent(new dom.window.Event('click', { bubbles: true }));
+check('choosing a saved line closes the sheet', !$('contents').hasAttribute('open'));
+key('s');
+check('s again removes it', $('saveLineBtn').textContent === 'Save line');
+click('sizeUp');
+check('text size is remembered', JSON.parse(store.get('rsvp:prefs')).size === 1.2);
+click('sizeDown');
+click('easeBtn');
+check('ease in toggles', $('easeBtn').getAttribute('aria-pressed') === 'true');
+click('easeBtn');
+
 // ── read as text + follow-along highlight ───────────────────────────────
 click('readAsTextBtn');
 check('text view opens', $('textView').hidden === false);
@@ -229,7 +252,8 @@ check('demo does not run for a returning reader',
 // cluster that shares it, and the reservation has to be at least as wide as
 // the control. Both are computed from the stylesheet's own tokens, so shrink
 // the padding or grow the disc and this fails.
-const css = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
+const css = ['style.css', 'reader.css']
+  .map((f) => fs.readFileSync(path.join(root, 'public', f), 'utf8')).join('\n');
 const rootBlock = css.slice(css.indexOf(':root {'), css.indexOf('color-scheme: light dark;'));
 const narrowBlock = css.slice(css.indexOf('@media (max-width: 30rem)'));
 

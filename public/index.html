@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>RSVP Reader — speed read any article from a URL</title>
-<meta name="description" content="Paste a link and speed read the article: several words per flash at a focus point that never moves, 100–1000 wpm, plus a follow-along highlight over the full text. Free, no sign-up." />
+<meta name="description" content="Paste a link and speed read the article: a few words at a time past one letter that never moves, 100–1000 wpm. Opens EPUB books too. Free, no sign-up." />
 <meta name="color-scheme" content="light dark" />
 <link rel="canonical" href="https://speedreader-app.vercel.app/" />
 <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -17,16 +17,18 @@
 <meta property="og:image" content="https://speedreader-app.vercel.app/og.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="The words “the whole article” with the letter o held in amber between two hairlines marking the focus column." />
+<meta property="og:image:alt" content="On green felt, a pile of coral word tiles on the left and a pile of yellow ones on the right, with the words being read held between them." />
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="RSVP Reader — speed read any article from a URL" />
 <meta name="twitter:description" content="Paste a link and speed read the article: several words per flash at a focus point that never moves." />
 <meta name="twitter:image" content="https://speedreader-app.vercel.app/og.png" />
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='none'/%3E%3Crect x='11.5' y='4' width='1' height='7' fill='%237C87A0'/%3E%3Crect x='11.5' y='21' width='1' height='7' fill='%237C87A0'/%3E%3Ctext x='12' y='21' font-family='Helvetica,Arial,sans-serif' font-size='16' font-weight='600' fill='%239C5200'%3Ea%3C/text%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='14.5' y='3' width='3' height='26' fill='%23E0489F'/%3E%3Crect x='1' y='21' width='11' height='8' rx='1.5' fill='%23FF7350'/%3E%3Cg fill='%23FFC933'%3E%3Crect x='20' y='21' width='11' height='8' rx='1.5'/%3E%3Crect x='20.5' y='11' width='11' height='8' rx='1.5' transform='rotate(-14 26 15)'/%3E%3C/g%3E%3C/svg%3E" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="preload" href="/fonts/flex.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="/reader.css" />
 
 <script type="application/ld+json">
 {
@@ -45,6 +47,10 @@
     "Several words per flash, not one",
     "Adjustable speed from 100 to 1000 words per minute",
     "Follow-along highlight over the full article text",
+    "Stream view that keeps the words before and after in sight",
+    "Opens EPUB, text, Markdown and HTML files in the browser",
+    "Save lines while you read and copy them out",
+    "A test that finds your reading speed",
     "Resume where you stopped",
     "Keyboard control"
   ]
@@ -59,7 +65,7 @@
 <a class="u-skip" href="#main">Skip to the reader</a>
 
 <header class="topbar nav" id="topbar">
-  <p class="wordmark">RSVP<span>·Reader</span></p>
+  <p class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="3" width="3" height="26"/><rect x="1" y="21" width="11" height="8" rx="1.5"/><rect x="20" y="21" width="11" height="8" rx="1.5"/><rect x="20.5" y="11" width="11" height="8" rx="1.5" transform="rotate(-14 26 15)"/></svg>RSVP Reader</p>
   <nav class="nav__links" aria-label="Products">
     <a class="nav__link is-current" href="/" aria-current="page">Reader</a>
     <a class="nav__link" href="/wordglide">
@@ -83,93 +89,141 @@
   <section class="view-idle" id="idleView" aria-labelledby="idleHeading">
     <h2 class="u-sr-only" id="idleHeading">Start reading</h2>
 
-    <!-- The instrument at rest: the gate running the product on itself, the
-         one field it takes, and the settings the next document will start on.
-         Hero and input are one block because they are one thought — this is
-         what the reading looks like, and here is where you feed it. -->
+    <!-- An article as a pile of words, with real weight (js/physics.js). The
+         canvas is a picture of what the paragraph beneath says in words. -->
+    <div class="field felt" id="field">
+      <canvas id="fieldHeap" aria-hidden="true"></canvas>
+      <button type="button" class="field__pause" id="fieldPause" aria-label="Pause the falling words">
+        <span aria-hidden="true" id="fieldPauseGlyph">❚❚</span>
+      </button>
+    </div>
+
     <div class="console">
-      <!-- The gate. Two hairlines mark the column the pivot letter is pinned
-           to; the caption below says so in words, because the behaviour reads
-           as a fault to anyone who has not been told it is deliberate. -->
-      <div class="hero__stage stage" id="demoStage" aria-hidden="true">
-        <div class="gate" id="demoGate">
-          <span class="rail rail--top"></span>
-          <!-- No whitespace between .flash and .pivot, and none before the
-               closing tag. .flash is white-space: pre, so a newline here renders
-               as a blank line and the indentation renders as spaces that shove
-               the pivot off the anchor — measured at 133px on a 1512px screen,
-               with the flash box three lines tall. Any line break inside this
-               element must fall within a tag, as below. -->
-          <div class="flash" id="demoFlash"><span class="pivot">o<span
-            class="pre">The wh</span><span class="post">le article</span></span></div>
-          <span class="rail rail--bottom"></span>
-        </div>
+      <div class="pitch">
+        <h1 class="pitch__head">Hold still. The article comes to you.</h1>
+        <p class="pitch__line">Paste a link and read it a few words at a time, past one letter that
+          never moves. The pile on the right is what is left. The pile on the left is what you have read.</p>
       </div>
-      <p class="hero__caption">A live demonstration — the article is running past one fixed
-        point at 350 words per minute.</p>
-      <h1 class="hero__head">Read the whole article, twice as fast.</h1>
-      <p class="hero__line">Paste a link. It strips the page back to the article and sends it past
-        one point that never moves, so your eyes stop travelling and the words come to you.</p>
 
       <form class="source" id="sourceForm" autocomplete="off">
+        <label class="source__label" for="sourceInput">What do you want to read?</label>
         <div class="source__row">
-          <label class="u-sr-only" for="sourceInput">Link or text to read</label>
           <textarea
             class="source__input"
             id="sourceInput"
             rows="1"
             spellcheck="false"
             enterkeyhint="go"
-            placeholder="Paste a link, or the text itself"></textarea>
+            placeholder="Paste a link or text"></textarea>
           <button type="submit" class="btn btn--primary source__submit" id="loadBtn">
             <span id="loadBtnLabel">Read</span>
           </button>
           <button type="button" class="btn source__cancel" id="cancelBtn" hidden>Cancel</button>
         </div>
-        <div class="source__foot">
-          <p class="error" id="errorMsg" role="alert"></p>
-          <!-- The settings are stored and carry over, so they are worth seeing
-               before you commit to a 6,000-word document rather than after. -->
-          <p class="readout data" id="idleReadout"></p>
+        <p class="error" id="errorMsg" role="alert"></p>
+        <div class="pace">
+          <label class="u-sr-only" for="wpmRange">Speed in words per minute</label>
+          <input type="range" class="pace__range" id="wpmRange" min="100" max="1000" step="25" value="350" />
+          <output class="pace__value" id="idleReadout" for="wpmRange">350 wpm</output>
         </div>
+        <p class="source__foot">
+          <button type="button" class="linkish" id="fileBtn">Open an EPUB or text file</button>
+          <input type="file" id="fileInput" hidden />
+          <span>or drop one anywhere on this page.</span>
+        </p>
       </form>
     </div>
 
-    <section class="library" id="libraryPanel" aria-labelledby="libraryHeading">
-      <h2 class="eyebrow" id="libraryHeading">Continue reading</h2>
-      <ul class="library__list" id="libraryList"></ul>
-      <p class="library__empty" id="libraryEmpty">Nothing in progress yet. Start something and it
-        waits here, at the section you reached.</p>
+    <div class="shelves">
+      <section class="library" id="libraryPanel" aria-labelledby="libraryHeading">
+        <h2 class="shelf-title" id="libraryHeading">Continue reading</h2>
+        <ul class="library__list" id="libraryList"></ul>
+        <p class="library__empty" id="libraryEmpty">Nothing in progress yet. Whatever you start
+          waits here at the word you reached, even with the page closed.</p>
+      </section>
+
+      <section class="shelf" aria-labelledby="shelfHeading">
+        <h2 class="shelf-title" id="shelfHeading">Or start with one of these</h2>
+        <ul class="shelf__list" id="shelfList">
+          <li><button type="button" class="book" data-book="alice"><b>Down the Rabbit-Hole</b><span>Lewis Carroll, 2,141 words</span></button></li>
+          <li><button type="button" class="book" data-book="moby-dick"><b>Loomings</b><span>Herman Melville, 2,190 words</span></button></li>
+          <li><button type="button" class="book" data-book="pride"><b>A truth universally acknowledged</b><span>Jane Austen, 850 words</span></button></li>
+          <li><button type="button" class="book" data-book="origin"><b>On the Origin of Species, introduction</b><span>Charles Darwin, 1,704 words</span></button></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- One sentence, one clock, three renderings. Each is the real thing. -->
+    <section class="ways" id="ways" aria-labelledby="waysHeading">
+      <h2 class="big" id="waysHeading">Three ways through the same sentence</h2>
+      <div class="ways__grid">
+      <div class="way">
+        <div class="way__demo" aria-hidden="true">
+          <div class="gate gate--demo">
+            <span class="rail rail--top"></span>
+            <!-- No whitespace inside .flash: it is white-space: pre. -->
+            <div class="flash" id="demoFlash"><span class="pivot">e<span
+              class="pre">th</span><span class="post"> same</span></span></div>
+            <span class="rail rail--bottom"></span>
+          </div>
+        </div>
+        <div class="way__copy">
+          <h3>Flash</h3>
+          <p>Only the words you are on. Your eyes stay put, which makes it the quickest way to read
+            and the easiest to lose the thread in.</p>
+        </div>
+      </div>
+
+      <div class="way">
+        <div class="way__demo" aria-hidden="true"><canvas id="wayStream"></canvas></div>
+        <div class="way__copy">
+          <h3>Stream</h3>
+          <p>The same fixed letter with the line still attached. Glance left for what you missed,
+            right for what is coming.</p>
+        </div>
+      </div>
+
+      <div class="way">
+        <div class="way__demo" aria-hidden="true"><p class="way__prose" id="wayText"></p></div>
+        <div class="way__copy">
+          <h3>Text</h3>
+          <p>The article as ordinary prose, with a highlight moving through it at your speed. Click
+            any word to carry on from there.</p>
+        </div>
+      </div>
+      </div>
+      <p class="ways__note">Switch between them at any point. Your place comes with you.</p>
     </section>
 
-    <footer class="idle-footer">
-      <a class="bookmarklet" id="bookmarklet" href="#" draggable="true">Read this page</a>
-      <span>Drag that to your bookmarks bar to read whatever you are on.</span>
-    </footer>
+    <section class="trial" aria-labelledby="trialHeading">
+      <div class="trial__inner">
+        <h2 class="big" id="trialHeading">Find your speed</h2>
+        <p>Read a chapter of Alice that starts at 200 words per minute and keeps getting faster.
+          Press space when you stop following it. Your speed is set a little below that point.</p>
+        <button type="button" class="btn trial__btn" id="trialBtn">Start the test</button>
+      </div>
+    </section>
 
-    <!-- Below the fold, and short. A single-page app is otherwise close to
-         unindexable, so something has to be here in real markup — but it is
-         three paragraphs, not the seven-heading manual this was. The product
-         is running at the top of the page; this only has to answer what it is,
-         what the hairlines are for, and where the data goes. -->
-    <section class="about band" aria-labelledby="aboutHeading">
-      <h2 id="aboutHeading">What this is</h2>
-      <p>A free speed reader. Paste a link and it fetches the article, strips the navigation
-        and the ads, and flashes it a few words at a time — up to four, grouped so a group
-        never straddles a sentence. Your eyes stop travelling and the words come to you.</p>
-      <p>One letter of every flash is pinned to the column those two hairlines mark, and it
-        stays there for the whole session: that column is the only thing your eye has to
-        hold. Speed runs from 100 to 1000 words per minute, and punctuation gets a longer
-        beat. Lose the thread and <strong>Read as text</strong> gives you the article as
-        ordinary prose with a highlight moving through it at the same pace — read normally
-        for a while, then pick the flash reader back up where the highlight got to.</p>
-      <p>No account, no tracking, no analytics. Articles are fetched by this site's own
-        server, so your browser never contacts the source directly, and your position and
-        settings stay in your own browser.</p>
+    <section class="about" aria-labelledby="aboutHeading">
+      <h2 class="big" id="aboutHeading">What this is</h2>
+      <div class="about__cols">
+        <p>A free speed reader. Paste a link and it fetches the article, strips the navigation
+          and the ads, and shows it up to four words at a time, grouped so a group never
+          straddles a sentence. Punctuation gets a longer beat. Books open too: an EPUB arrives
+          with its chapters.</p>
+        <p>Speed costs something. Skimming a familiar subject at 500 words per minute is easy;
+          a hard argument is not. So the way back is always one key: the down arrow shows the
+          whole paragraph, S saves the sentence, and the left arrow goes back one.</p>
+        <p>No account, no tracking, no analytics. Links are fetched by this site's own server,
+          so your browser never contacts the source. Files, pasted text, saved lines and your
+          place stay in your own browser.</p>
+      </div>
+      <p class="about__mark"><a class="bookmarklet" id="bookmarklet" href="#" draggable="true">Read this page</a>
+        <span>Drag that to your bookmarks bar, then click it on any article.</span></p>
     </section>
 
     <!-- The end of the page. The divider is the site's lit rule — brightest at
-         --anchor — with the guide's dot resting on that column: the same 38%
+         --anchor — with the guide's dot resting on that column: the same centre
          the pivot is pinned to, and the one piece of geometry everything here
          is built on. The footer's real job is the second product, so that is
          what it is mostly made of. -->
@@ -178,9 +232,9 @@
 
       <div class="sitefoot__cols">
         <div class="sitefoot__col">
-          <p class="wordmark">RSVP<span>·Reader</span></p>
+          <p class="wordmark">RSVP Reader</p>
           <p class="sitefoot__line">Paste a link and read the article here, a few words at a time,
-            at a point that never moves.</p>
+            past one letter that never moves.</p>
         </div>
 
         <div class="sitefoot__col">
@@ -206,6 +260,7 @@
   <section class="view-reader" id="readerView" hidden>
 
     <!-- The whole stage is the play/pause button. -->
+    <canvas class="stream" id="stream" aria-hidden="true" hidden></canvas>
     <button type="button" class="stage" id="stage" aria-label="Play or pause. Press space to toggle, down arrow to see the paragraph.">
       <div class="gate" id="gate" aria-hidden="true">
         <span class="rail rail--top" id="railTop"></span>
@@ -236,8 +291,9 @@
           <p class="doc__meta" id="docMeta"></p>
         </div>
         <div class="chrome__exits">
+          <button type="button" class="btn btn--quiet" id="contentsBtn">Contents</button>
           <button type="button" class="btn btn--quiet" id="readAsTextBtn">Read as text</button>
-          <button type="button" class="btn btn--quiet" id="libraryBtn">Library</button>
+          <button type="button" class="btn btn--quiet" id="libraryBtn">Close</button>
         </div>
       </div>
 
@@ -245,45 +301,56 @@
 
       <div class="chrome__bottom">
         <div class="chrome__minor">
+          <div class="views" role="group" aria-label="View">
+            <button type="button" class="views__opt" id="modeFlash" aria-pressed="true">Flash</button>
+            <button type="button" class="views__opt" id="modeStream" aria-pressed="false">Stream</button>
+          </div>
+          <button type="button" class="btn btn--quiet" id="saveLineBtn">Save line</button>
           <button type="button" class="btn btn--quiet" id="restartBtn">Restart</button>
-          <button type="button" class="btn btn--quiet" id="newBtn">New</button>
         </div>
 
-        <div class="controls">
-          <div class="transport">
-            <button type="button" class="btn btn--round" id="backBtn" aria-label="Back one sentence">
-              <span aria-hidden="true">◀</span>
-            </button>
-            <button type="button" class="btn btn--primary btn--round transport__play" id="playBtn" aria-label="Play">
-              <span aria-hidden="true" id="playGlyph">▶</span>
-            </button>
-            <button type="button" class="btn btn--round" id="fwdBtn" aria-label="Forward one sentence">
-              <span aria-hidden="true">▶</span>
-            </button>
-          </div>
-
-          <div class="steppers">
-            <div class="stepper" role="group" aria-label="Speed">
-              <button type="button" class="stepper__btn" id="wpmDown" aria-label="Slower">−</button>
-              <span class="stepper__value" id="wpmValue" aria-live="off">350 <span class="stepper__unit">wpm</span></span>
-              <button type="button" class="stepper__btn" id="wpmUp" aria-label="Faster">+</button>
-            </div>
-            <div class="stepper" role="group" aria-label="Words per flash">
-              <button type="button" class="stepper__btn" id="chunkDown" aria-label="Fewer words per flash">−</button>
-              <span class="stepper__value" id="chunkValue" aria-live="off">2 <span class="stepper__unit">words</span></span>
-              <button type="button" class="stepper__btn" id="chunkUp" aria-label="More words per flash">+</button>
-            </div>
-          </div>
-
-          <p class="keyhint" id="keyHint" hidden>space play · ↓ peek · ← → sentence · ↑ faster</p>
+        <div class="transport">
+          <button type="button" class="btn btn--round" id="backBtn" aria-label="Back one sentence">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>
+          </button>
+          <button type="button" class="btn btn--primary btn--round transport__play" id="playBtn" aria-label="Play">
+            <span aria-hidden="true" id="playGlyph">▶</span>
+          </button>
+          <button type="button" class="btn btn--round" id="fwdBtn" aria-label="Forward one sentence">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>
+          </button>
         </div>
 
         <p class="position">
           <span id="sectionLabel"></span>
           <span id="timeLeft"></span>
         </p>
+
+        <div class="steppers">
+          <div class="stepper" role="group" aria-label="Speed">
+            <button type="button" class="stepper__btn" id="wpmDown" aria-label="Slower">−</button>
+            <span class="stepper__value" id="wpmValue" aria-live="off">350 <span class="stepper__unit">wpm</span></span>
+            <button type="button" class="stepper__btn" id="wpmUp" aria-label="Faster">+</button>
+          </div>
+          <div class="stepper" role="group" aria-label="Words at a time">
+            <button type="button" class="stepper__btn" id="chunkDown" aria-label="Fewer words at a time">−</button>
+            <span class="stepper__value" id="chunkValue" aria-live="off">2 <span class="stepper__unit">words</span></span>
+            <button type="button" class="stepper__btn" id="chunkUp" aria-label="More words at a time">+</button>
+          </div>
+          <div class="stepper" role="group" aria-label="Text size">
+            <button type="button" class="stepper__btn" id="sizeDown" aria-label="Smaller text">−</button>
+            <span class="stepper__value" id="sizeValue" aria-live="off">100% <span class="stepper__unit">size</span></span>
+            <button type="button" class="stepper__btn" id="sizeUp" aria-label="Larger text">+</button>
+          </div>
+          <button type="button" class="ease" id="easeBtn" aria-pressed="false"
+                  title="Start at 60% of your speed and reach it over the first 30 seconds">Ease in</button>
+        </div>
+
+        <p class="keyhint" id="keyHint" hidden>Space plays. ↓ shows the paragraph. ← → step a sentence. Press ? for the rest.</p>
       </div>
     </div>
+
+    <p class="notice" id="notice" hidden></p>
 
     <!-- Progress rail: 3px visually, 44px hit area. Segmented by section. -->
     <button type="button" class="progress" id="progress"
@@ -303,7 +370,9 @@
   <section class="textview" id="textView" aria-labelledby="textViewTitle" hidden>
     <div class="textview__inner">
       <h2 id="textViewTitle" class="textview__title"></h2>
+      <button type="button" class="btn textview__more" id="textEarlier" hidden>Show the part before this</button>
       <div class="textview__body" id="textViewBody"></div>
+      <button type="button" class="btn textview__more" id="textLater" hidden>Show the next part</button>
     </div>
 
     <!-- The only controls in text mode, and they stay put: the way out used to
@@ -337,7 +406,8 @@
     <!-- What you want on finishing a 6,000-word spec is the spine and a way
          back in — not three trophy numbers. The run is a one-line readout, the
          way an instrument reports; the recap is the subject of the screen. -->
-    <p class="eyebrow finished__eyebrow">Finished</p>
+    <canvas class="finished__heap felt" id="finHeap" aria-hidden="true"></canvas>
+    <p class="finished__lead">You finished</p>
     <h2 class="finished__title" id="finTitle"></h2>
 
     <p class="stats data">
@@ -348,23 +418,64 @@
 
     <div class="finished__actions">
       <button type="button" class="btn btn--primary" id="readAgainBtn">Read again at 400 wpm</button>
-      <button type="button" class="btn" id="finLibraryBtn">Library</button>
+      <button type="button" class="btn" id="finLibraryBtn">Read something else</button>
     </div>
 
-    <hr class="rule-lit" />
+    <section class="saved" id="finSavedPanel" aria-labelledby="savedHeading" hidden>
+      <div class="saved__top">
+        <h3 class="sub" id="savedHeading">Lines you saved</h3>
+        <button type="button" class="btn btn--quiet" id="copySavedBtn">Copy all</button>
+      </div>
+      <ul class="saved__list" id="finSaved"></ul>
+    </section>
 
     <section class="recap" aria-labelledby="recapHeading">
-      <h3 class="eyebrow" id="recapHeading">The spine — first sentence of each section</h3>
+      <h3 class="sub" id="recapHeading">How each section opens</h3>
       <div class="recap__list" id="finRecap"></div>
     </section>
 
     <section class="skipped" id="finSkippedPanel" aria-labelledby="skippedHeading" hidden>
-      <h3 class="eyebrow" id="skippedHeading">Skipped</h3>
+      <h3 class="sub" id="skippedHeading">Not shown while reading</h3>
       <p class="skipped__list" id="finSkipped"></p>
     </section>
   </section>
 
 </main>
+
+<dialog class="sheet" id="contents" aria-labelledby="contentsHeading">
+  <div class="sheet__top">
+    <h2 class="sub" id="contentsHeading">Contents</h2>
+    <form method="dialog"><button class="btn btn--quiet">Close</button></form>
+  </div>
+  <ol class="toc" id="tocList"></ol>
+  <div id="tocSavedPanel" hidden>
+    <div class="saved__top">
+      <h3 class="sub">Lines you saved</h3>
+      <button type="button" class="btn btn--quiet" id="tocCopyBtn">Copy all</button>
+    </div>
+    <ul class="saved__list" id="tocSaved"></ul>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="help" aria-labelledby="helpHeading">
+  <div class="sheet__top">
+    <h2 class="sub" id="helpHeading">Keys</h2>
+    <form method="dialog"><button class="btn btn--quiet">Close</button></form>
+  </div>
+  <dl class="keys">
+    <div><dt><kbd>Space</kbd></dt><dd>Play or pause</dd></div>
+    <div><dt><kbd>↓</kbd></dt><dd>Show the whole paragraph, then carry on</dd></div>
+    <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Back or forward one sentence</dd></div>
+    <div><dt><kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>Back or forward one paragraph</dd></div>
+    <div><dt><kbd>↑</kbd></dt><dd>Faster</dd></div>
+    <div><dt><kbd>Shift</kbd> <kbd>↓</kbd></dt><dd>Slower</dd></div>
+    <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Fewer or more words at a time</dd></div>
+    <div><dt><kbd>M</kbd></dt><dd>Switch between Flash and Stream</dd></div>
+    <div><dt><kbd>S</kbd></dt><dd>Save this sentence</dd></div>
+    <div><dt><kbd>C</kbd></dt><dd>Contents and saved lines</dd></div>
+    <div><dt><kbd>Esc</kbd></dt><dd>Back to the start page</dd></div>
+  </dl>
+</dialog>
 
 <!-- The only live region. Updated at state boundaries, never per flash. -->
 <p class="u-sr-only" id="srStatus" role="status" aria-live="polite" aria-atomic="true"></p>
