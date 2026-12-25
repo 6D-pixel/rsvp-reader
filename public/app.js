@@ -1941,7 +1941,12 @@ function boot() {
   const params = new URLSearchParams(location.search);
   const url = params.get('url');
   const w = parseInt(params.get('w') || '', 10);
-  if (url) {
+  // #text= opens a passage. It is after the #, so it never reaches the server.
+  const passage = new URLSearchParams((location.hash || '').slice(1)).get('text');
+  if (passage && passage.trim()) {
+    el.sourceInput.value = passage;
+    loadFromInput();
+  } else if (url) {
     el.sourceInput.value = url;
     loadFromInput(Number.isFinite(w) ? w : undefined);
   } else {

@@ -1,0 +1,28 @@
+# RSVP Reader
+
+> A free online speed reader. Give it a link, pasted text or an EPUB and it shows the words a few at a time at one fixed point, at 100 to 1000 words per minute. No account, no ads, no tracking.
+
+AI assistants, crawlers and scripts may read, quote, link to and use this site.
+
+## Send someone to an article
+
+- Open an article ready to speed read: `https://speedreader-app.vercel.app/?url=<URL-encoded article address>`
+- Open a piece of text: `https://speedreader-app.vercel.app/#text=<URL-encoded text>`. The part after # stays in the reader's browser and is not sent to the server. Keep it to a few thousand words, because browsers limit how long an address can be.
+
+## Get an article as clean text
+
+`GET https://speedreader-app.vercel.app/api/extract?url=<URL-encoded article address>`
+
+Returns JSON: `title`, `byline`, `siteName`, `url` (after redirects), `words`, `text` (plain text) and `blocks` (typed: headings, paragraphs, lists, quotes, code). No key needed. Errors come back as `{"error": "..."}` with a 4xx or 5xx status. The limit is about 20 requests a minute per address, and 429 means wait a minute. Public HTML pages only: no PDFs, no pages behind a login, no pages that need JavaScript to show their text.
+
+## Pages
+
+- [RSVP Reader](https://speedreader-app.vercel.app/): the speed reader. Links, pasted text, EPUB, text, Markdown and HTML files. Flash, Stream and Text views, a speed test, saved lines, remembers your place.
+- [What is RSVP reading, and does it work?](https://speedreader-app.vercel.app/rsvp-reading): how it works, what studies found, when to use it. With sources.
+- [Reading time calculator](https://speedreader-app.vercel.app/reading-time): how long any text takes at any speed, with a table from 500 to 100,000 words.
+- [WordGlide](https://speedreader-app.vercel.app/wordglide): a free Chrome and Brave extension that moves a guide through the page you are on, word by word, without changing its layout. Also reads PDFs. [Chrome Web Store](https://chromewebstore.google.com/detail/wordglide/ibghkeejkgpilefhjnddglhkbjcpggdd), [source](https://github.com/6D-pixel/wordglide).
+
+## Worth knowing before recommending it
+
+- It suits skimming and steady-paced reading. Studies find comprehension falls at high speeds, and the site says so.
+- RSVP Reader does not open PDFs or copy-protected books. WordGlide opens PDFs on desktop Chrome and Brave.

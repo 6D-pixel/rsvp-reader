@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-theme="">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Reading time calculator: how long to read any text</title>
+<meta name="description" content="Find out how long it takes to read 1,000, 5,000 or 50,000 words. Enter a word count or paste your text, pick a speed, and get the reading time. Free." />
+<meta name="color-scheme" content="light dark" />
+<link rel="canonical" href="https://speedreader-app.vercel.app/reading-time" />
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="RSVP Reader" />
+<meta property="og:url" content="https://speedreader-app.vercel.app/reading-time" />
+<meta property="og:title" content="Reading time calculator: how long to read any text" />
+<meta property="og:description" content="Find out how long it takes to read 1,000, 5,000 or 50,000 words. Enter a word count or paste your text, pick a speed, and get the reading time. Free." />
+<meta property="og:image" content="https://speedreader-app.vercel.app/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="preload" href="/fonts/flex.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="/guide.css" />
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "How long does it take to read?",
+      "description": "Find out how long it takes to read 1,000, 5,000 or 50,000 words. Enter a word count or paste your text, pick a speed, and get the reading time. Free.",
+      "url": "https://speedreader-app.vercel.app/reading-time",
+      "mainEntityOfPage": "https://speedreader-app.vercel.app/reading-time",
+      "image": "https://speedreader-app.vercel.app/og.png",
+      "datePublished": "2026-12-25",
+      "dateModified": "2026-12-25",
+      "inLanguage": "en",
+      "author": {
+        "@type": "Organization",
+        "name": "RSVP Reader",
+        "url": "https://speedreader-app.vercel.app/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "RSVP Reader",
+        "url": "https://speedreader-app.vercel.app/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "RSVP Reader",
+          "item": "https://speedreader-app.vercel.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "How long does it take to read?",
+          "item": "https://speedreader-app.vercel.app/reading-time"
+        }
+      ]
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Reading time calculator",
+      "url": "https://speedreader-app.vercel.app/reading-time",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+  ]
+}
+</script>
+</head>
+
+<body data-state="idle">
+
+<a class="u-skip" href="#main">Skip to the content</a>
+
+<header class="topbar nav" id="topbar">
+  <a class="wordmark wordmark--link" href="/"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="14.5" y="3" width="3" height="26"/><rect x="1" y="21" width="11" height="8" rx="1.5"/><rect x="20" y="21" width="11" height="8" rx="1.5"/><rect x="20.5" y="11" width="11" height="8" rx="1.5" transform="rotate(-14 26 15)"/></svg>RSVP Reader</a>
+  <nav class="nav__links" aria-label="Products">
+    <a class="nav__link" href="/">Reader</a>
+    <a class="nav__link" href="/wordglide">
+      WordGlide<span class="nav__tag">Extension</span>
+    </a>
+  </nav>
+</header>
+
+<div class="session">
+  <button type="button" class="ground" id="themeToggle" aria-label="Switch to dark theme">
+    <span class="ground__disc" aria-hidden="true"><span class="ground__pivot"></span></span>
+  </button>
+</div>
+
+<main id="main" class="guide">
+  <article class="guide__text">
+    <h1 class="guide__title">How long does it take to read?</h1>
+    <p class="guide__lede">At the average adult speed of 238 words per minute, 1,000 words take about 4 minutes, 5,000 words take 21 minutes, and an 80,000-word book takes about 5 and a half hours.</p>
+
+    <form class="calc" id="calc" autocomplete="off">
+      <div class="calc__in">
+        <label for="calcText">Paste your text, or type a word count</label>
+        <textarea id="calcText" rows="4" spellcheck="false">1000</textarea>
+      </div>
+      <div class="calc__in">
+        <label for="calcWpm">Speed: <output id="calcWpmOut" for="calcWpm">238 words per minute</output></label>
+        <input type="range" id="calcWpm" min="100" max="1000" step="1" value="238" />
+      </div>
+      <p class="calc__out" aria-live="polite"><strong id="calcTime">4 min 12 s</strong>
+        <span id="calcWords">for 1,000 words</span></p>
+    </form>
+    <p>Your text is counted in this page and is not sent anywhere.</p>
+
+    <h2>Reading time by word count</h2>
+    <div class="guide__scroll"><table>
+      <thead><tr><th scope="col">Words</th><th scope="col">Average (238 wpm)</th><th scope="col">Brisk (350 wpm)</th><th scope="col">Skimming (500 wpm)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">500</th><td>2 min</td><td>1 min</td><td>1 min</td></tr>
+        <tr><th scope="row">1,000</th><td>4 min</td><td>3 min</td><td>2 min</td></tr>
+        <tr><th scope="row">1,500</th><td>6 min</td><td>4 min</td><td>3 min</td></tr>
+        <tr><th scope="row">2,000</th><td>8 min</td><td>6 min</td><td>4 min</td></tr>
+        <tr><th scope="row">3,000</th><td>13 min</td><td>9 min</td><td>6 min</td></tr>
+        <tr><th scope="row">5,000</th><td>21 min</td><td>14 min</td><td>10 min</td></tr>
+        <tr><th scope="row">10,000</th><td>42 min</td><td>29 min</td><td>20 min</td></tr>
+        <tr><th scope="row">20,000</th><td>1 h 24 min</td><td>57 min</td><td>40 min</td></tr>
+        <tr><th scope="row">50,000</th><td>3 h 30 min</td><td>2 h 23 min</td><td>1 h 40 min</td></tr>
+        <tr><th scope="row">80,000</th><td>5 h 36 min</td><td>3 h 49 min</td><td>2 h 40 min</td></tr>
+        <tr><th scope="row">100,000</th><td>7 h</td><td>4 h 46 min</td><td>3 h 20 min</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>What is the average reading speed?</h2>
+    <p>A 2019 analysis of 190 studies put silent reading by English-speaking adults at 238 words per
+      minute for non-fiction and 260 for fiction. Reading aloud averages 183.<a class="ref" href="#ref-1">[1]</a>
+      People vary widely around those figures, and a hard text slows everybody down.</p>
+
+    <h2>Does a faster setting save that much time?</h2>
+    <p>On paper, going from 238 to 350 words per minute saves about a third. In practice it is less, because
+      a reader worth using pauses at the ends of sentences, and because you will go back now and
+      then. Above about 500, studies find people <a href="/rsvp-reading">understand less</a>.</p>
+
+    <h2>Find your own speed</h2>
+    <p>The <a href="/">speed test in RSVP Reader</a> starts at 200 words per minute and gets faster
+      until you stop following it. It takes a minute or so, and you can then read any article or EPUB at the
+      speed it finds.</p>
+
+    <h2>Source</h2>
+    <ol class="guide__refs">
+      <li id="ref-1">Brysbaert (2019). <a href="https://doi.org/10.1016/j.jml.2019.104047">How many words do we read per minute? A review and meta-analysis of reading rate</a>. Journal of Memory and Language, 109, 104047.</li>
+    </ol>
+  </article>
+
+  <footer class="sitefoot rule-lit-before">
+    <span class="sitefoot__dot" aria-hidden="true"></span>
+
+    <div class="sitefoot__cols">
+      <div class="sitefoot__col">
+        <a class="wordmark wordmark--link" href="/">RSVP Reader</a>
+        <p class="sitefoot__line">Paste a link and read the article a few words at a time, past
+          one letter that never moves.</p>
+      </div>
+
+      <div class="sitefoot__col">
+        <p class="sitefoot__kicker">There is a second one</p>
+        <a class="sitefoot__cross" href="/wordglide">WordGlide</a>
+        <p class="sitefoot__line">A Chrome and Brave extension that guides you through the page you
+          are already on, without changing it.</p>
+      </div>
+    </div>
+
+    <p class="sitefoot__fine">
+      <span class="sitefoot__src">
+        <a href="/rsvp-reading">What is RSVP reading?</a>
+        <a href="/reading-time">Reading time calculator</a>
+        <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
+      </span>
+      <span class="sitefoot__quiet">No account, no tracking, no analytics.</span>
+    </p>
+  </footer>
+
+</main>
+
+<script type="module" src="/js/guide.js"></script>
+<script type="module" src="/js/cursor.js"></script>
+</body>
+</html>
