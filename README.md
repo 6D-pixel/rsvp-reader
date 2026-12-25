@@ -175,6 +175,7 @@ same-origin font too.
   word sequence rejoins exactly, `startWord` is monotonic, no chunk exceeds its width budget or
   `CHUNK_MAX`, no chunk spans a sentence boundary.
 - `test/files.mjs` — EPUB, Markdown, HTML and hard-wrapped text into blocks, and the error copy.
+- `test/seo.mjs` — titles, canonicals, sitemap, robots, structured data, links, and the depth guard.
 - `test/physics.mjs` — the rigid-body engine: blocks settle, stack, stay in the room and do not sink.
 - `test/boot.mjs` — loads the real `index.html` into a linkedom DOM and drives app.js through every
   state: load, play, pause, peek and back, seek, read-as-text, finish, read again, escape to idle.
@@ -238,3 +239,12 @@ Rate limiting is a per-IP sliding window, 20 requests per minute, in the functio
 - **Security headers cover the static app** via `vercel.json`, not the API response. Article text
   reaches the DOM only through `textContent`/`createTextNode`; the headers are defence-in-depth
   against a future regression, not the primary control.
+
+## Being found
+
+- `robots.txt` blocks nobody, AI crawlers included. `llms.txt` tells programs how to use the site.
+- `/?url=<article>` opens an article and `/#text=<passage>` opens a passage; the text stays in the browser.
+- `GET /api/extract?url=<article>` returns clean text as JSON. It is rate-limited and marked `noindex`.
+- `/rsvp-reading` and `/reading-time` are the two guide pages (`guide.css`, `js/guide.js`).
+- After a deploy that changes content: update `lastmod` in `sitemap.xml`, then `npm run indexnow`.
+  Google does not take part in IndexNow; submit the sitemap in Search Console.

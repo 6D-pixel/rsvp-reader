@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>WordGlide</title>
-<meta name="description" content="A free Chrome and Brave extension that glides a cursor, highlight or outline through an article word by word — in the page's own layout, at 60 to 1000 wpm. Nothing is extracted, nothing leaves your browser." />
+<title>WordGlide: word-by-word reading guide for Chrome and Brave</title>
+<meta name="description" content="Free Chrome and Brave extension that guides your eyes through any article or PDF word by word, in the page’s own layout, at 60 to 1000 words per minute." />
 <meta name="color-scheme" content="light dark" />
 <link rel="canonical" href="https://speedreader-app.vercel.app/wordglide" />
-<meta name="robots" content="index, follow, max-image-preview:large" />
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="RSVP Reader" />
@@ -17,15 +17,17 @@
 <meta property="og:image" content="https://speedreader-app.vercel.app/og-wordglide.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="A line of serif prose with a small green hand cursor sitting beneath one word." />
+<meta property="og:image:alt" content="The WordGlide name underlined by a green guide, beside a passage of text being read word by word." />
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="WordGlide — a reading guide for the page you are already on" />
 <meta name="twitter:description" content="The page stays exactly where it is. The guide moves through it, one word at a time." />
 <meta name="twitter:image" content="https://speedreader-app.vercel.app/og-wordglide.png" />
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='14.5' y='3' width='3' height='26' fill='%23E0489F'/%3E%3Crect x='1' y='21' width='11' height='8' rx='1.5' fill='%23FF7350'/%3E%3Cg fill='%23FFC933'%3E%3Crect x='20' y='21' width='11' height='8' rx='1.5'/%3E%3Crect x='20.5' y='11' width='11' height='8' rx='1.5' transform='rotate(-14 26 15)'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="preload" href="/fonts/flex.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/style.css" />
 
 <script type="application/ld+json">
@@ -34,6 +36,8 @@
   "@type": "SoftwareApplication",
   "name": "WordGlide",
   "url": "https://speedreader-app.vercel.app/wordglide",
+  "sameAs": ["https://chromewebstore.google.com/detail/wordglide/ibghkeejkgpilefhjnddglhkbjcpggdd", "https://github.com/6D-pixel/wordglide"],
+  "downloadUrl": "https://chromewebstore.google.com/detail/wordglide/ibghkeejkgpilefhjnddglhkbjcpggdd",
   "applicationCategory": "BrowserApplication",
   "applicationSubCategory": "Browser extension",
   "operatingSystem": "Chromium-based desktop browsers (Chrome, Brave) version 120 or later",
@@ -436,6 +440,8 @@
 
     <p class="sitefoot__fine">
       <span class="sitefoot__src">
+        <a href="/rsvp-reading">What is RSVP reading?</a>
+        <a href="/reading-time">Reading time calculator</a>
         <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
         <a href="https://github.com/6D-pixel/rsvp-reader">Site source</a>
       </span>

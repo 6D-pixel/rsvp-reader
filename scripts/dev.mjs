@@ -14,7 +14,7 @@ const conf = JSON.parse(await fs.readFile(path.join(root, 'vercel.json'), 'utf8'
 const headers = conf.headers.find((h) => h.source === '/(.*)').headers;
 const TYPES = {
   html: 'text/html', css: 'text/css', js: 'text/javascript', txt: 'text/plain', xml: 'application/xml',
-  png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2',
+  png: 'image/png', ico: 'image/x-icon', svg: 'image/svg+xml', woff2: 'font/woff2',
 };
 const port = Number(process.env.PORT) || 4174;
 

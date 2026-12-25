@@ -5,7 +5,7 @@
  * Bing-backed AI search tools. For Google, the only routes are Search Console
  * or an inbound link from a page Google already crawls.
  *
- *   npm run indexnow                  # submits the site root
+ *   npm run indexnow                  # submits every page in the sitemap
  *   node scripts/indexnow.mjs <url>…  # submits specific URLs
  *
  * The key is public by design: it is served at /<key>.txt so the search engine
@@ -30,7 +30,10 @@ if (!fs.existsSync(path.join(root, 'public', `${key}.txt`))) {
 }
 
 const urls = process.argv.slice(2);
-if (!urls.length) urls.push(`https://${HOST}/`);
+if (!urls.length) {
+  const map = fs.readFileSync(path.join(root, 'public', 'sitemap.xml'), 'utf8');
+  for (const [, loc] of map.matchAll(/<loc>(.*?)<\/loc>/g)) urls.push(loc);
+}
 
 const body = {
   host: HOST,

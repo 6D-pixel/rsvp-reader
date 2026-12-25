@@ -539,27 +539,41 @@ function overRateLimit(req) {
 
 /**
  * Reject absurdly nested markup before it reaches the parser. Counting tags in
- * the raw string is O(n) and costs milliseconds; parsing it first is what costs
- * 38 seconds. Void and self-closing elements never open a level.
+ * the raw string costs milliseconds; parsing it first is what costs 38 seconds.
+ *
+ * It has to agree with the parser about what opens and closes a level, or the
+ * limit can be walked round:
+ *   - `<div/>` OPENS a div. The slash only means something inside svg or math;
+ *   - a closing tag with nothing open to match it closes nothing.
  */
 const VOID_TAGS = new Set([
   'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
   'link', 'meta', 'param', 'source', 'track', 'wbr',
 ]);
+const FOREIGN = new Set(['svg', 'math']);
+const HTML_AGAIN = new Set(['foreignobject', 'desc', 'title', 'annotation-xml', 'mi', 'mo', 'mn', 'ms', 'mtext']);
+/* Opening one of these closes an open sibling of the same name. */
+const IMPLIED_END = new Set(['p', 'li', 'dt', 'dd', 'tr', 'td', 'th', 'option']);
 
-function exceedsDepth(html, limit) {
-  const tag = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^>]*?)(\/?)>/g;
-  let depth = 0;
+export function exceedsDepth(html, limit) {
+  const tag = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>/g;
+  const open = [];
   let m;
   while ((m = tag.exec(html)) !== null) {
-    const [, closing, name, , selfClosing] = m;
-    const lower = name.toLowerCase();
-    if (VOID_TAGS.has(lower) || selfClosing === '/') continue;
-    if (closing === '/') {
-      if (depth > 0) depth--;
-    } else if (++depth > limit) {
-      return true;
+    const name = m[2].toLowerCase();
+    if (m[1]) {
+      const at = open.lastIndexOf(name);
+      if (at !== -1) open.length = at;
+      continue;
     }
+    if (VOID_TAGS.has(name)) continue;
+    if (m[3].endsWith('/')) {
+      let k = open.length - 1;
+      while (k >= 0 && !FOREIGN.has(open[k]) && !HTML_AGAIN.has(open[k])) k--;
+      if (FOREIGN.has(name) || (k >= 0 && FOREIGN.has(open[k]))) continue;
+    }
+    if (IMPLIED_END.has(name) && open[open.length - 1] === name) open.pop();
+    if (open.push(name) > limit) return true;
   }
   return false;
 }

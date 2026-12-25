@@ -3,28 +3,29 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>RSVP Reader — speed read any article from a URL</title>
-<meta name="description" content="Paste a link and speed read the article: a few words at a time past one letter that never moves, 100–1000 wpm. Opens EPUB books too. Free, no sign-up." />
+<title>RSVP Reader: free online speed reader for articles and EPUBs</title>
+<meta name="description" content="Speed read online, free. Paste a link, text or an EPUB and read it a few words at a time at 100 to 1000 words per minute. No sign-up, no ads, no tracking." />
 <meta name="color-scheme" content="light dark" />
 <link rel="canonical" href="https://speedreader-app.vercel.app/" />
-<meta name="robots" content="index, follow, max-image-preview:large" />
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="RSVP Reader" />
 <meta property="og:url" content="https://speedreader-app.vercel.app/" />
-<meta property="og:title" content="RSVP Reader — speed read any article from a URL" />
-<meta property="og:description" content="Paste a link and speed read the article: several words per flash at a focus point that never moves, plus a follow-along highlight over the full text." />
+<meta property="og:title" content="RSVP Reader: free online speed reader for articles and EPUBs" />
+<meta property="og:description" content="Speed read online, free. Paste a link, text or an EPUB and read it a few words at a time at 100 to 1000 words per minute. No sign-up, no ads, no tracking." />
 <meta property="og:image" content="https://speedreader-app.vercel.app/og.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="On green felt, a pile of coral word tiles on the left and a pile of yellow ones on the right, with the words being read held between them." />
 
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="RSVP Reader — speed read any article from a URL" />
-<meta name="twitter:description" content="Paste a link and speed read the article: several words per flash at a focus point that never moves." />
+<meta name="twitter:title" content="RSVP Reader: free online speed reader for articles and EPUBs" />
+<meta name="twitter:description" content="Speed read online, free. Paste a link, text or an EPUB and read it a few words at a time at 100 to 1000 words per minute. No sign-up, no ads, no tracking." />
 <meta name="twitter:image" content="https://speedreader-app.vercel.app/og.png" />
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='14.5' y='3' width='3' height='26' fill='%23E0489F'/%3E%3Crect x='1' y='21' width='11' height='8' rx='1.5' fill='%23FF7350'/%3E%3Cg fill='%23FFC933'%3E%3Crect x='20' y='21' width='11' height='8' rx='1.5'/%3E%3Crect x='20.5' y='11' width='11' height='8' rx='1.5' transform='rotate(-14 26 15)'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="preload" href="/fonts/flex.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/style.css" />
@@ -33,26 +34,51 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "WebApplication",
-  "name": "RSVP Reader",
-  "url": "https://speedreader-app.vercel.app/",
-  "applicationCategory": "UtilitiesApplication",
-  "operatingSystem": "Any modern browser",
-  "browserRequirements": "Requires JavaScript",
-  "description": "A speed reader that takes a URL, extracts the article, and flashes it several words at a time at a fixed focus point. Includes a follow-along highlight over the full text, adjustable words per flash, and 100–1000 wpm.",
-  "image": "https://speedreader-app.vercel.app/og.png",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "featureList": [
-    "Read any article by pasting its URL",
-    "Several words per flash, not one",
-    "Adjustable speed from 100 to 1000 words per minute",
-    "Follow-along highlight over the full article text",
-    "Stream view that keeps the words before and after in sight",
-    "Opens EPUB, text, Markdown and HTML files in the browser",
-    "Save lines while you read and copy them out",
-    "A test that finds your reading speed",
-    "Resume where you stopped",
-    "Keyboard control"
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://speedreader-app.vercel.app/#site",
+      "name": "RSVP Reader",
+      "alternateName": [
+        "RSVP Speed Reader",
+        "speedreader-app.vercel.app"
+      ],
+      "url": "https://speedreader-app.vercel.app/",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://speedreader-app.vercel.app/#app",
+      "name": "RSVP Reader",
+      "url": "https://speedreader-app.vercel.app/",
+      "isPartOf": {
+        "@id": "https://speedreader-app.vercel.app/#site"
+      },
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript and a modern browser",
+      "isAccessibleForFree": true,
+      "description": "A free online speed reader. It takes a link, pasted text or an EPUB and shows it a few words at a time at a fixed point, at 100 to 1000 words per minute.",
+      "image": "https://speedreader-app.vercel.app/og.png",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "Speed read any public article from its link",
+        "One to four words at a time, grouped by sentence",
+        "100 to 1000 words per minute",
+        "Stream view that keeps the words before and after in sight",
+        "Follow-along highlight over the full text",
+        "Opens EPUB, text, Markdown and HTML files in the browser",
+        "Save lines while reading and copy them as Markdown",
+        "A test that finds your reading speed",
+        "Remembers your place",
+        "Keyboard control",
+        "Open an article directly with /?url="
+      ]
+    }
   ]
 }
 </script>
@@ -101,8 +127,8 @@
     <div class="console">
       <div class="pitch">
         <h1 class="pitch__head">Hold still. The article comes to you.</h1>
-        <p class="pitch__line">Paste a link and read it a few words at a time, past one letter that
-          never moves. The pile on the right is what is left. The pile on the left is what you have read.</p>
+        <p class="pitch__line">A free online speed reader. Paste a link and read it a few words at a
+          time, past one letter that never moves. The pile on the right is what is left. The pile on the left is what you have read.</p>
       </div>
 
       <form class="source" id="sourceForm" autocomplete="off">
@@ -205,9 +231,9 @@
     </section>
 
     <section class="about" aria-labelledby="aboutHeading">
-      <h2 class="big" id="aboutHeading">What this is</h2>
+      <h2 class="big" id="aboutHeading">A free speed reader for articles and books</h2>
       <div class="about__cols">
-        <p>A free speed reader. Paste a link and it fetches the article, strips the navigation
+        <p>Paste a link and it fetches the article, strips the navigation
           and the ads, and shows it up to four words at a time, grouped so a group never
           straddles a sentence. Punctuation gets a longer beat. Books open too: an EPUB arrives
           with its chapters.</p>
@@ -220,6 +246,32 @@
       </div>
       <p class="about__mark"><a class="bookmarklet" id="bookmarklet" href="#" draggable="true">Read this page</a>
         <span>Drag that to your bookmarks bar, then click it on any article.</span></p>
+    </section>
+
+    <section class="faq" aria-labelledby="faqHeading">
+      <h2 class="big" id="faqHeading">Questions</h2>
+      <div class="faq__grid">
+        <div><h3>What is an RSVP reader?</h3>
+          <p>RSVP stands for rapid serial visual presentation: words appear one after another in the
+            same spot, so your eyes stay still. <a href="/rsvp-reading">How RSVP reading works, and
+            where it fails</a>.</p></div>
+        <div><h3>How do I speed read an EPUB?</h3>
+          <p>Choose “Open an EPUB or text file” above, or drop the book on this page. It opens in your
+            browser with its chapters and is never uploaded. Books with copy protection won’t open.</p></div>
+        <div><h3>Can it read a PDF?</h3>
+          <p>Not here. Our Chrome extension, <a href="/wordglide">WordGlide</a>, opens PDFs in its own
+            reader. Or copy the text out of the PDF and paste it above.</p></div>
+        <div><h3>How fast should I go?</h3>
+          <p>Adults average about 238 words per minute on non-fiction. Start near that and climb
+            while you still follow. <a href="/reading-time">See how long a text takes at any
+            speed</a>.</p></div>
+        <div><h3>Will I understand as much?</h3>
+          <p>At ordinary speeds you can get close. At 500 and above, expect to lose detail. Use high
+            speeds to skim, and slow down for anything you need to remember.</p></div>
+        <div><h3>Can I link straight to an article?</h3>
+          <p>Yes. Put the article’s address after <code>/?url=</code> and it opens ready to read.
+            AI assistants and scripts are welcome to use it too: <a href="/llms.txt">see how</a>.</p></div>
+      </div>
     </section>
 
     <!-- The end of the page. The divider is the site's lit rule — brightest at
@@ -247,6 +299,8 @@
 
       <p class="sitefoot__fine">
         <span class="sitefoot__src">
+          <a href="/rsvp-reading">What is RSVP reading?</a>
+          <a href="/reading-time">Reading time calculator</a>
           <a href="https://github.com/6D-pixel/rsvp-reader">Site source</a>
           <a href="https://github.com/6D-pixel/wordglide">Extension source</a>
         </span>

@@ -211,7 +211,7 @@ check('the current page is not marked by colour alone',
 
 const sitemap = fs.readFileSync(path.join(root, 'public/sitemap.xml'), 'utf8');
 check('the sitemap lists the extension page', sitemap.includes('/wordglide'));
-check('the sitemap does not list the retired /read', !sitemap.includes('/read'));
+check('the sitemap does not list the retired /read', !sitemap.includes('/read<'));
 
 // /read was published for a day. Anyone who bookmarked it must still land.
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
