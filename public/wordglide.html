@@ -387,17 +387,19 @@
       there is nowhere for it to be sent.</p>
     <p>It asks for exactly three things — temporary access to the current tab, permission to inject
       its script, and local storage for your settings: <code>activeTab</code>,
-      <code>scripting</code>, <code>storage</code>. No standing access to any site. The one
-      outbound request it can make is opening the example article in the walkthrough, and only if
-      you click that button.</p>
+      <code>scripting</code>, <code>storage</code>. No standing access to any site. It
+      makes outbound requests in two cases only: fetching a PDF again from its own address when
+      you open WordGlide on it, and opening the example article in the walkthrough, if you click
+      that button.</p>
   </section>
 
   <section class="limits" aria-labelledby="limitsHeading">
     <h2 class="section-title" id="limitsHeading">Where it won't work</h2>
     <p>Desktop Chromium only, on left-to-right pages. It cannot run where extensions are not
-      allowed to: the browser's own pages, the extension store, the built-in PDF viewer, text
-      drawn into a canvas, embedded frames and closed shadow roots. Unusual layouts may need you
-      to point it at a smaller reading area. And no claim is made that this improves comprehension,
+      allowed to: the browser's own pages, the extension store, text drawn into a canvas,
+      embedded frames and closed shadow roots. PDFs do work: WordGlide opens them in its own
+      reader, though not scanned or password-protected ones. Unusual layouts may need you to
+      point it at a smaller reading area. And no claim is made that this improves comprehension,
       or that one speed suits everybody.</p>
   </section>
 
